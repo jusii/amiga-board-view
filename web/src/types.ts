@@ -33,6 +33,8 @@ export interface BoardData {
   /** Exposed metal, top and bottom: the solder mask openings of the board's Gerbers that are not just a pad's, as
    *  [pol, w, x0, y0, dx1, dy1, ...] items like the silkscreen (tools/silk.py openings). Drawing only, never a connection. */
   exposed?: [number[][], number[][]]
+  /** Parts the reader moved one pin step onto their drill holes: [ref, dx, dy] in 0.01 mm. Chris's boards. */
+  moved?: [string, number, number][]
   /** Pins whose netlist name their copper contradicts: [ref, pin, netlist name, the copper's net or -1]. Chris's boards. */
   disputed?: Dispute[]
   /** Disputed pins the schematic settled, now on their net: [ref, pin, page (0-based), x, y], x and y the pin stub's outer end in PDF points, y down. */

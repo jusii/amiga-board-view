@@ -504,19 +504,17 @@ with sync_playwright() as p:
     check('a link with a pin opens the narrowed star', 'Only pin 10 (' in g.inner_text('#out') and g.evaluate('window.__abv.star()')['dests'] == s1['dests'])
     g.click('#out h2 button:has-text("Close")'); g.fill('#s', 'U150'); g.press('#s', 'Enter'); g.wait_for_timeout(100)
     check('Close forgets the chosen pin', 'Only pin' not in g.inner_text('#out') and 'pin=' not in g.evaluate('location.hash'))
-    # A4000T Rev 4 R67.1, _STERM: its copper also reaches _IOW and ground pins, so no name wins. The panel names the
-    # other _STERM pins to probe, and the pins that should not be on it (Discord #reamiga, 16 December 2026)
-    g = open_page(b, '#board=a4000t-r4&part=R67&pin=1'); o = g.inner_text('#out')
+    # A4000D Rev 2 R55.1, A_22: its copper also reaches three ground pins, so no name wins. The panel names the other
+    # A_22 pins to probe, and the pins that should not be on it (first seen on the A4000T's _STERM, Discord #reamiga,
+    # 16 December 2026; that one went when the A4000T's stray pads were left out of its copper, 20 December 2026)
+    g = open_page(b, '#board=a4000-r2&part=R55&pin=1'); o = g.inner_text('#out')
     check('a disputed pin says where its copper goes: the other pins of its name and the odd ones out',
-          '6 other _STERM pins (CN800.21' in o and 'U156.9 (GROUND)' in o and 'They cannot all be right' in o)
-    # what the schematic says: U156.9 is GND on the same-revision sheet, so designed so, but the copper goes elsewhere;
-    # U156.2 is R_W on the sheet too, but its copper also carries _DSACK1, which the sheet confirms as well, so it is not
-    # settled (the owner's strict rule, 18 December 2026): it keeps the hint
-    g = open_page(b, '#board=a4000t-r4&part=U156&pin=9'); o = g.inner_text('#out')
-    check('a disputed pin says what the same-revision schematic has there', 'The schematic (page 3) has it on GND: designed so, but the copper here goes elsewhere.' in o)
-    g = open_page(b, '#board=a4000t-r4&part=U156&pin=2'); o = g.inner_text('#out')
-    check('U156.2, where the sheet confirms more than one name on its copper, is not settled: it shows the hint',
-          'The schematic (page 3) has it on R_W: designed so, but the copper here goes elsewhere.' in o and 'from the schematic' not in o)
+          '5 other A_22 pins (CN651.89' in o and 'C200.2 (GROUND)' in o and 'They cannot all be right' in o)
+    # what the schematic says: A4000T C165A.2 is POWER_GOOD on the same-revision sheet, so designed so, but the copper
+    # goes to a ground pin; the sheet names no second pin on that copper POWER_GOOD, so it is not settled: it keeps the hint
+    g = open_page(b, '#board=a4000t-r4&part=C165A&pin=2'); o = g.inner_text('#out')
+    check('a disputed pin says what the same-revision schematic has there, and is not settled by it',
+          'The schematic (page 4) has it on POWER_GOOD: designed so, but the copper here goes elsewhere.' in o and 'from the schematic' not in o)
     g = open_page(b, '#board=a4000&part=U150&pin=999')
     check('an unknown pin is named, and the whole star is shown', 'Pin 999 not found on U150.' in g.inner_text('#out') and len(g.evaluate('window.__abv.star()')['dests']) == len(s0['dests']))
     cap = g.evaluate("""() => { const s = window.__abv.starAll(false), m = window.__abv.model(), P = new Set(m.data.power)
@@ -930,16 +928,16 @@ with sync_playwright() as p:
         check('DIR inside a chip symbol is only a possible match', dirm and not any(m['exact'] for m in dirm))
         check('...and the panel says possibly', 'possibly' in g2.inner_text('#out').lower())
         g2.close()
-        # a disputed pin's "page 3" opens the A4000T sheet at the pin, centred
-        g2 = open_page(b, '#board=a4000t-r4&part=U156&pin=9'); g2.wait_for_selector('#out button.lnk:has-text("page 3")', timeout=30000)
-        g2.click('#out button.lnk:has-text("page 3")'); st2 = wait_drawn(g2); g2.wait_for_timeout(300); st2 = g2.evaluate(SCH)
+        # a disputed pin's "page 4" opens the A4000T sheet at the pin, centred
+        g2 = open_page(b, '#board=a4000t-r4&part=C165A&pin=2'); g2.wait_for_selector('#out button.lnk:has-text("page 4")', timeout=30000)
+        g2.click('#out button.lnk:has-text("page 4")'); st2 = wait_drawn(g2); g2.wait_for_timeout(300); st2 = g2.evaluate(SCH)
         sp = st2['spot']
-        check(f'"page 3" opens the schematic at U156 pin 9 ({sp})', st2['open'] and st2['set'] == 'A4000T_R4' and st2['page'] == 2 and sp and sp['page'] == 2 and abs(sp['dx']) < 2 and abs(sp['dy']) < 2 and 'sheet=3' in g2.evaluate('location.hash'))
-        # ...and the spot is U156's pin 9 on the sheet: the pin number "9" within 3 points, the reference within 20
+        check(f'"page 4" opens the schematic at C165A pin 2 ({sp})', st2['open'] and st2['set'] == 'A4000T_R4' and st2['page'] == 3 and sp and sp['page'] == 3 and abs(sp['dx']) < 2 and abs(sp['dy']) < 2 and 'sheet=4' in g2.evaluate('location.hash'))
+        # ...and the spot is C165A's pin 2 on the sheet: the pin number "2" within 3 points, the reference within 20
         near = g2.evaluate("""async ([x, y]) => { const s = await (await fetch('data/sch/A4000T_R4.json')).json()
           const d = w => Math.hypot(Math.max(w[1] - x, 0, x - w[3]), Math.max(w[2] - y, 0, y - w[4]))
-          const best = t => Math.min(...s.pages[2].words.filter(w => w[0] === t).map(d)); return [best('9'), best('U156')] }""", [sp['x'], sp['y']]) if sp else None
-        check(f'...where the sheet has pin 9 of U156 ({near})', bool(near) and near[0] <= 3 and near[1] <= 20)
+          const best = t => Math.min(...s.pages[3].words.filter(w => w[0] === t).map(d)); return [best('2'), best('C165A')] }""", [sp['x'], sp['y']]) if sp else None
+        check(f'...where the sheet has pin 2 of C165A ({near})', bool(near) and near[0] <= 3 and near[1] <= 20)
         g2.close()
         # the drawing fails: say so once, no endless retries
         g2 = b.new_page(viewport={'width': 1400, 'height': 860}); reqs = []

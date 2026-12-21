@@ -244,6 +244,55 @@ def test_a_disputed_pin_records_every_name_its_copper_joins(tmp_path):
     assert got['U1', '1'] == ('S', -1, [['S', 1, ['U2.1']], ['G', 2, ['U3.1', 'U4.1']], ['', 1, ['U5.1']], ['X', 1, ['U6.1']]])
     assert got['U6', '1'][2][0] == ['G', 2, ['U3.1', 'U4.1']]
 
+# two signals side by side: A along y = 1, B from U1 pin 2, just above U1 pin 1, round to U2 pin 2
+STRAY = ({'U1': ('TOP', {'1': (1, 1, 'A'), '2': (1, 1.1, 'B')}), 'U2': ('TOP', {'1': (2, 1, 'A'), '2': (2, 1.3, 'B')})},
+         [trace((1, 1), (2, 1)), trace((1, 1.1), (1.5, 1.1)), trace((1.5, 1.1), (1.5, 1.3)), trace((1.5, 1.3), (2, 1.3))])
+def small(x, y): return {'ap_w': 10, 'ap_h': 10, 'ftype': 'pad', 'x': px(x, y)[0], 'y': px(x, y)[1]}
+def tall(x, y): return {'ap_w': 10, 'ap_h': 50, 'ftype': 'pad', 'x': px(x, y)[0], 'y': px(x, y)[1]}
+
+def test_a_pad_of_the_next_size_on_the_spot_of_the_pad_before_is_left_out(tmp_path):
+    # A4000T Rev 4: every run of a new pad size starts with one more flash on the spot of the pad before it. At U156
+    # pin 8 a wide pad lay over the narrow one and reached pin 9, joining _STERM to ground. Such a flash is not a pad.
+    parts, wires = STRAY
+    flashes = [small(1, 1.1), small(2, 1), small(1, 1), tall(1, 1), tall(2, 1.3)]   # the first tall one lies on U1.1 and reaches U1.2
+    d = amigapcb_board.convert(board(tmp_path, parts, wires, flashes), META)
+    assert nets(d) == {('U1', '1'): 'A', ('U1', '2'): 'B', ('U2', '1'): 'A', ('U2', '2'): 'B'} and 'disputed' not in d
+
+def test_two_pads_of_different_sizes_on_one_spot_stay_when_no_size_change_lies_between_them(tmp_path):
+    # only the flash that opens a run on the spot of the flash before it is left out: the same wide pad listed
+    # after another pad of its own size is a pad, and joins what it covers
+    parts, wires = STRAY
+    d = amigapcb_board.convert(board(tmp_path, parts, wires, [small(1, 1.1), small(2, 1), small(1, 1), tall(2, 1.3), tall(1, 1)]), META)
+    assert nets(d)['U1', '1'] is None and nets(d)['U1', '2'] is None
+
+ROW = [(1 + 0.1 * k, 1) for k in range(6)]   # six holes in a row, 0.1 inch apart
+def header(at, names='ABCDEF'):
+    return {'J1': ('TOP', {str(k + 1): (x, y, nm) for k, ((x, y), nm) in enumerate(zip(at, names))}),
+            'U1': ('TOP', {str(k + 1): (x, 2, nm) for k, ((x, _), nm) in enumerate(zip(ROW, names))}),
+            'U2': ('TOP', {str(k + 1): (x, 3, '') for k, (x, _) in enumerate(ROW)})}   # more parts in place than out of it
+def row_board(tmp_path, at, holes=ROW):
+    wires = [trace((x, 1), (x, 2)) for x, _ in ROW]
+    return amigapcb_board.convert(board(tmp_path, header(at), wires, [flash(x, y) for x, _ in ROW for y in (1, 2, 3)], holes=holes), META)
+
+def test_a_part_one_pin_step_off_its_holes_is_moved_onto_them(tmp_path):
+    # A4000T Rev 4 CN450: the parts list has it one pin step along its own rows, so 38 of its 40 pins sat on a
+    # neighbour's hole and the last two on none, and every pin took its neighbour's copper
+    d = row_board(tmp_path, [(x + 0.1, y) for x, y in ROW])
+    assert d['moved'] == [['J1', -254, 0]] and all(nets(d)['J1', str(k + 1)] == nm for k, nm in enumerate('ABCDEF')) and 'disputed' not in d
+
+def test_a_part_on_its_holes_is_not_moved(tmp_path):
+    assert 'moved' not in row_board(tmp_path, ROW)
+
+def test_a_part_that_no_single_step_puts_on_its_holes_is_not_moved(tmp_path):
+    # one step would put it on five holes of six (the sixth is not drilled): the holes do not say where it belongs
+    d = row_board(tmp_path, [(x + 0.1, y) for x, y in ROW], holes=ROW[:5])
+    assert 'moved' not in d
+
+def test_a_part_with_few_pins_on_holes_is_not_moved(tmp_path):
+    # a socket with two fixing holes under 86 surface pins is not a part off its holes
+    d = row_board(tmp_path, [(x + 0.1, y) for x, y in ROW], holes=ROW[:2])
+    assert 'moved' not in d
+
 # Rule (c): a disputed pin is settled only where the schematic agrees with the copper. The six-pin fixture above:
 # U1..U6 pin 1 on one copper region, named S S G G '' X, so no name wins and every named pin is disputed.
 XS = [1 + 0.3 * k for k in range(6)]

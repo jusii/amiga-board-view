@@ -67,8 +67,17 @@ def _layer(js, drop=frozenset()):
         pts = [_mm(p['start']['x'], p['start']['y'])] + [_mm(t['x'], t['y']) for t in p['points']]
         if len(pts) == 1: pts.append(pts[0])
         L.ops.append((True, 'stroke', (ap(p['ap_w'], p['ap_h']), pts)))
+    # A flash that opens a run of a new pad size on the very spot of the flash before it is left over from the
+    # conversion, not a pad: the A4000T's copper and mask layers start every run that way (all 36 size changes of its
+    # TOP layer; none of the 49 on the A4000D's), each a pad of the next size laid over a pad of the last. Such a
+    # stray pad joins its neighbours (U156 pins 8 and 9; the power connector's pins) and is left out, and counted.
+    last = None   # the size and spot of the flash before
     for f in js.get('flashes', []):
         if not f['ap_w']: continue
+        size, spot = (f['ap_w'], f['ap_h']), (f['x'], f['y'])
+        stray = last is not None and size != last[0] and spot == last[1]
+        last = (size, spot)
+        if stray: L.strays = getattr(L, 'strays', 0) + 1; continue
         x, y = _mm(f['x'], f['y'])
         L.ops.append((True, 'flash', (ap(f['ap_w'], f['ap_h']), x, y)))
         w = f['ap_w'] / DPI * INCH; fl.append((f['ftype'], x, y, w, f['ap_h'] / DPI * INCH if f['ap_h'] else w, not f['ap_h']))
@@ -184,6 +193,21 @@ def _read(parts_path, bid):
     pin_mm = lambda x, y: (float(x) * INCH + ox, float(y) * INCH + oy)   # parts.json has y up, as gerber.py does
     holes = _Grid([(x, y, w) for _, x, y, w, _, _ in flashes.get('DRL', [])])
     pads_at = {n: _Grid([(x, y, (k, w, h, rnd)) for k, x, y, w, h, rnd in flashes[n]]) for n in ('TOP', 'BOT')}
+    # A part placed one pin step off its own holes (A4000T CN450: 38 of its 40 pins on a hole, the two past the end of
+    # the row on none, every pin on its neighbour's copper). It is moved only when its holes say where it belongs: at
+    # least half its pins on a hole where it stands, not all of them, and exactly one step between neighbouring pins
+    # that puts every pin on a hole. Anything less clear stays where the data has it.
+    moved = {}
+    for ref, c in comps.items():
+        at = [pin_mm(p['x'], p['y']) for p in (c.get('pins') or {}).values()]
+        on_hole = lambda dx, dy: sum(1 for x, y in at if holes.near(x + dx, y + dy, 0.2) is not None)
+        if len(at) < 4 or not len(at) / 2 <= on_hole(0, 0) < len(at): continue
+        steps = set()
+        for x, y in at:
+            nx, ny = min((o for o in at if o != (x, y)), key=lambda o: math.dist(o, (x, y)))
+            steps |= {(round(nx - x, 3), round(ny - y, 3)), (round(x - nx, 3), round(y - ny, 3))}
+        fit = [s for s in steps if on_hole(*s) == len(at)]
+        if len(fit) == 1: moved[ref] = fit[0]
     # Pins, in the order the file lists them; a pin on a drill hole goes through the board.
     pins, node = [], []   # (ref, pin, x, y, through, side, netname); the netlist node of each
     # On some boards (the A500 Rev 8A) a pin on node 0, no connection, carries the name of the row listed before it:
@@ -199,6 +223,7 @@ def _read(parts_path, bid):
         side = 1 if c.get('layer') == 'BOT' else 0
         for pn, p in (c.get('pins') or {}).items():
             x, y = pin_mm(p['x'], p['y'])
+            if ref in moved: x, y = x + moved[ref][0], y + moved[ref][1]
             nm = '' if id(p) in copied else str(p.get('netname') or '').strip() if owner is None else owner.get(str(p.get('node') or '').strip(), '')   # '0' is the data's placeholder for no name (the A2386 has only that)
             pins.append((ref, str(pn), x, y, holes.near(x, y, 0.2) is not None, side, '' if nm == '0' else nm))
             node.append(str(p.get('node') or '').strip())
@@ -206,7 +231,7 @@ def _read(parts_path, bid):
     if on < 0.85 * len(pins):
         raise BoardError(f'only {on} of {len(pins)} pins lie on a pad in the copper: the parts and layers do not line up')
     print(bid, f'pins lined up with the copper at ({ox:.2f}, {oy:.2f}) mm: {on} of {len(pins)} on a flashed pad')
-    return comps, layers, flashes, pins, node, holes, pads_at, on
+    return comps, layers, flashes, pins, node, holes, pads_at, on, moved
 
 def _holes(pins, flashes):
     """The drilled holes the planes can reach: through-hole pins ('pin', i) and the vias no pin uses ('via', i), as
@@ -230,7 +255,7 @@ def plane_check(parts_path, px=0.03175):
     region carrying it], 'missed': {name: {reason: count}}, 'same_art': bool}}. Pins are 'REF.PIN'; '' is no name.
     The missed counts are for the through-hole pins carrying the main region's most common name that the tracing does
     not join to it: 'clearance' (the hole lies in one), 'edge' (partly in one), 'island' (in another region)."""
-    comps, layers, flashes, pins, node, holes, pads_at, on = _read(parts_path, os.path.basename(os.path.dirname(parts_path)))
+    comps, layers, flashes, pins, node, holes, pads_at, on, _ = _read(parts_path, os.path.basename(os.path.dirname(parts_path)))
     hl = _holes(pins, flashes)[0]
     same = all(n in layers for n in PLANES) and _art(layers['VCC']) == _art(layers['GND'])
     out = {}
@@ -252,7 +277,7 @@ def convert(parts_path, meta, px=0.03175, sheet=None, settle=False):
     settle=True a disputed pin takes the net the schematic confirms as the only one on its copper (rule (c), see sheet_net below)."""
     import numpy as np, scipy.ndimage as nd
     folder = os.path.dirname(parts_path)
-    comps, layers, flashes, pins, node, holes, pads_at, on = _read(parts_path, meta['id'])
+    comps, layers, flashes, pins, node, holes, pads_at, on, moved = _read(parts_path, meta['id'])
     # The area to draw: every layer's artwork, plus a margin.
     bx = [L.box() for n, L in layers.items() if n in SIGNAL and L.box()]
     box = (min(b[0] for b in bx) - 1, min(b[1] for b in bx) - 1, max(b[2] for b in bx) + 1, max(b[3] for b in bx) + 1)
@@ -509,13 +534,16 @@ def convert(parts_path, meta, px=0.03175, sheet=None, settle=False):
     ox_, oy_ = outline[0][0::2], outline[0][1::2]; obox = (min(ox_), min(oy_), max(ox_), max(oy_))
     screen = [_silk.check_box(_silk.items(layers[n], lambda x, y: (x * 100, -y * 100)), obox)[0] if n in layers else [] for n in ('SST', 'SSB')]
     if screen[0] or screen[1]: d['silkscreen'] = [_silk.pack(x) for x in screen]; d['silkscreen_from'] = ' and '.join(n for n in ('SST', 'SSB') if n in layers) + ' layers from amigapcb_data'
+    if moved: d['moved'] = [[ref, q(dx), q(-dy)] for ref, (dx, dy) in sorted(moved.items())]   # parts put back on their holes
     if disputed: d['disputed'] = disputed
     if from_sheet: d['from_sheet'] = from_sheet
     if not netlist: d['copper_only'] = True
     print(meta['id'], f'{len(pins)} pins ({on} on a pad), {len(parts)} parts, {len(nets)} nets, {len(vlist)} vias;',
           f'{len(off_board)} parts and {len(stray)} pins off the board left out {stray[:8]}; {conflicts} copper regions whose pins carry different netlist names; {contradicted} pins whose netlist name the copper contradicts '
           f'(shown as unknown); {from_copper} pins the netlist names nothing, named by their copper; '
-          f'{by_node} pins connected by an unnamed netlist node'
+          f'{by_node} pins connected by an unnamed netlist node; '
+          f'{sum(getattr(layers[n], "strays", 0) for n in SIGNAL if n in layers)} stray pads on a size change left out of the copper; '
+          f'{len(moved)} parts moved one pin step onto their holes {sorted(moved)}'
           + (f'; {shorted} copper regions joining both planes, left without a net' if shorted else '')
           + (f'; {len(from_sheet)} disputed pins settled where the schematic confirms only their name on the copper' if sheet else ''))
     return d
