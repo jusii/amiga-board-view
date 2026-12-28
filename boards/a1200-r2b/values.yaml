@@ -42,3 +42,7 @@ values:
   Q652: {value: 2N3906, from: sheet, label: [12, 2N3906], pages: [12], pins: {1: R659.2, 2: +12V, 3: VPP}, package: a1200-clone Q652}
   Q653: {value: 2N3904, from: sheet, label: [12, 2N3904], pages: [12], pins: {1: R655.2, 3: R657.2}, package: a1200-clone Q653}
   Q654: {value: 2N3906, from: sheet, label: [12, 2N3906], pages: [12], pins: {1: R660.2, 2: VCC, 3: VPP}, package: a1200-clone Q654}
+  # pins: read by eye on the sheet (28 December 2026)
+  U16: {value: 512Kx8, from: sheet, label: [4, 512Kx8], pages: [4], pins: {2: U20.63, 3: U20.64, 4: U20.66, 5: U20.67, 7: R152G.2, 8: R165.2, 9: R151J.2, 10: R151A.2, 11: R151B.2, 12: R151C.2, 13: R151D.2, 16: R151E.2, 17: R151F.2, 18: R151G.2, 19: R151H.2, 20: R151I.2, 22: R161.1, 23: R152C.2, 24: U20.68, 25: U20.69, 26: U20.70, 27: U20.71}, package: recd32 U16}
+  U17: {value: 512Kx8, from: sheet, label: [4, 512Kx8], pages: [4], pins: {2: U20.55, 3: U20.56, 4: U20.57, 5: U20.58, 7: R152G.2, 8: R165.2, 9: R151J.2, 10: R151A.2, 11: R151B.2, 12: R151C.2, 13: R151D.2, 16: R151E.2, 17: R151F.2, 18: R151G.2, 19: R151H.2, 20: R151I.2, 22: R161.1, 23: R152D.2, 24: U20.59, 25: U20.60, 26: U20.61, 27: U20.62}, package: recd32 U17}
+  U18: {value: 512Kx8, from: sheet, label: [4, 512Kx8], pages: [4], pins: {2: U20.46, 3: U20.47, 4: U20.48, 5: U20.49, 7: R152G.2, 8: R165.2, 9: R151J.2, 10: R151A.2, 11: R151B.2, 12: R151C.2, 13: R151D.2, 16: R151E.2, 17: R151F.2, 18: R151G.2, 19: R151H.2, 20: R151I.2, 22: R161.1, 23: R152E.2, 24: U20.50, 25: U20.51, 26: U20.52, 27: U20.53}, package: recd32 U18}

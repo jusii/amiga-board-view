@@ -1,0 +1,84 @@
+# Display names for this board's nets (tools/net_names.py checks them; see HANDOFF.md, "Net names").
+# Each was read by eye on the sheet its src names (28 December 2026): a net joined by one series part to a signal the board
+# names itself, or a wire, port or bus bit the sheet labels at that very net. The rest stays generated: nothing prints a name there.
+Net-(E112R-1): {name: E (U5 - E112R), src: 'schematic A1200 Rev 1, page 3'}
+Net-(E113C-1): {name: _ROMEN (E113R - U6A), src: 'schematic A1200 Rev 1, page 3'}
+Net-(E113R-1): {name: _ROMEN (U5 - E113R), src: 'schematic A1200 Rev 1, page 3'}
+Net-(E114C-1): {name: _OEB (E114R - U20), src: 'schematic A1200 Rev 1, page 3'}
+Net-(E123R-1): {name: 7MHZ (U2 - E123R), src: 'schematic A1200 Rev 1, page 3'}
+Net-(E124R-1): {name: CC@4 (U20 - E124R), src: 'schematic A1200 Rev 1, page 3'}
+Net-(E125R-1): {name: _CDAC (U2 - E125R), src: 'schematic A1200 Rev 1, page 3'}
+Net-(E133R-1): {name: 28MHZ (U20 - E133R), src: 'schematic A1200 Rev 1, page 3'}
+Net-(R102-1): {name: _CDIS, src: 'schematic A1200 Rev 1, page 3'}
+Net-(R103-1): {name: _AVEC, src: 'schematic A1200 Rev 1, page 3'}
+Net-(R104-1): {name: _BR, src: 'schematic A1200 Rev 1, page 3'}
+Net-(R113-2): {name: _DSACK_1 (U5 - R113), src: 'schematic A1200 Rev 1, page 3'}
+Net-(R115-2): {name: _DSACK_0 (U5 - R115), src: 'schematic A1200 Rev 1, page 3'}
+Net-(R116-2): {name: _RST (U5 - R116), src: 'schematic A1200 Rev 1, page 3'}
+Net-(R117-2): {name: _HLT (U5 - R117), src: 'schematic A1200 Rev 1, page 3'}
+Net-(R592-1): {name: _WIDE, src: 'schematic A1200 Rev 1, page 3'}
+Net-(R954C-1): {name: _OVR, src: 'schematic A1200 Rev 1, page 3'}
+Net-(R954D-1): {name: XRDY, src: 'schematic A1200 Rev 1, page 3'}
+Net-(R954E-1): {name: _ZORRO, src: 'schematic A1200 Rev 1, page 3'}
+Net-(U1-2): {name: _BG, src: 'schematic A1200 Rev 1, page 3'}
+Net-(U26-8): {name: _FPU_MUSH, src: 'schematic A1200 Rev 1, page 3'}
+Net-(R152C-1): {name: _BCAS_UU (U20 - R152C), src: 'schematic A1200 Rev 1, page 4'}
+Net-(R152D-1): {name: _BCAS_UM (U20 - R152D), src: 'schematic A1200 Rev 1, page 4'}
+Net-(R152E-1): {name: _BCAS_LM (U20 - R152E), src: 'schematic A1200 Rev 1, page 4'}
+Net-(R152F-1): {name: _BCAS_LL (U20 - R152F), src: 'schematic A1200 Rev 1, page 4'}
+Net-(R152G-1): {name: _BWE (U20 - R152G), src: 'schematic A1200 Rev 1, page 4'}
+Net-(R162-1): {name: _BCAS_XX (U20 - R162), src: 'schematic A1200 Rev 1, page 4'}
+Net-(R163-2): {name: _UDS (R163 - U43), src: 'schematic A1200 Rev 1, page 4'}
+Net-(R164-2): {name: _LDS (R164 - U43), src: 'schematic A1200 Rev 1, page 4'}
+Net-(E375R-1): {name: _MLD (U4 - E375R), src: 'schematic A1200 Rev 1, page 5'}
+Net-(E376C-1): {name: SCLK (E376R - U2), src: 'schematic A1200 Rev 1, page 5'}
+Net-(E377C-1): {name: 14MHZ (E377R - U2), src: 'schematic A1200 Rev 1, page 5'}
+Net-(R162-2): {name: _BCAS_XX (R162 - U4), src: 'schematic A1200 Rev 1, page 5'}
+Net-(CN1-5): {name: POT0X (E354R - CN1), src: 'schematic A1200 Rev 1, page 6'}
+Net-(CN1-6): {name: _FIRE0 (E351R - CN1), src: 'schematic A1200 Rev 1, page 6'}
+Net-(CN1-9): {name: POT0Y (E353R - CN1), src: 'schematic A1200 Rev 1, page 6'}
+Net-(CN2-5): {name: POT1X (E364R - CN2), src: 'schematic A1200 Rev 1, page 6'}
+Net-(CN2-6): {name: _FIRE1 (E361R - CN2), src: 'schematic A1200 Rev 1, page 6'}
+Net-(CN2-9): {name: POT1Y (E363R - CN2), src: 'schematic A1200 Rev 1, page 6'}
+Net-(E374R-1): {name: MDAT (U34 - E374R), src: 'schematic A1200 Rev 1, page 6'}
+Net-(CN9-1): {name: XCLK (E262R - CN9), src: 'schematic A1200 Rev 1, page 7'}
+Net-(CN9-2): {name: _XCLKEN (E261R - CN9), src: 'schematic A1200 Rev 1, page 7'}
+Net-(CN9-3): {name: AR (E260R - CN9), src: 'schematic A1200 Rev 1, page 7'}
+Net-(CN9-4): {name: AG (E259R - CN9), src: 'schematic A1200 Rev 1, page 7'}
+Net-(CN9-5): {name: AB (E258R - CN9), src: 'schematic A1200 Rev 1, page 7'}
+Net-(CN9-6): {name: DI (E257R - CN9), src: 'schematic A1200 Rev 1, page 7'}
+Net-(CN9-7): {name: DB (E256R - CN9), src: 'schematic A1200 Rev 1, page 7'}
+Net-(CN9-8): {name: DG (E255R - CN9), src: 'schematic A1200 Rev 1, page 7'}
+Net-(CN9-9): {name: DR (E254R - CN9), src: 'schematic A1200 Rev 1, page 7'}
+Net-(CN9-10): {name: _CSYNC_B (E253R - CN9), src: 'schematic A1200 Rev 1, page 7'}
+Net-(CN9-11): {name: _HSYNC (E252R - CN9), src: 'schematic A1200 Rev 1, page 7'}
+Net-(CN9-12): {name: _VSYNC (E251R - CN9), src: 'schematic A1200 Rev 1, page 7'}
+Net-(CN9-14): {name: PIXELSW (E267R - CN9), src: 'schematic A1200 Rev 1, page 7'}
+Net-(CN9-15): {name: CCK_B (E266R - CN9), src: 'schematic A1200 Rev 1, page 7'}
+Net-(CN7-2): {name: PPD_0 (E512R - CN7), src: 'schematic A1200 Rev 1, page 8'}
+Net-(CN7-3): {name: PPD_1 (E513R - CN7), src: 'schematic A1200 Rev 1, page 8'}
+Net-(CN7-4): {name: PPD_2 (E514R - CN7), src: 'schematic A1200 Rev 1, page 8'}
+Net-(CN7-5): {name: PPD_3 (E515R - CN7), src: 'schematic A1200 Rev 1, page 8'}
+Net-(CN7-6): {name: PPD_4 (E516R - CN7), src: 'schematic A1200 Rev 1, page 8'}
+Net-(CN7-7): {name: PPD_5 (E517R - CN7), src: 'schematic A1200 Rev 1, page 8'}
+Net-(CN7-8): {name: PPD_6 (E518R - CN7), src: 'schematic A1200 Rev 1, page 8'}
+Net-(CN7-9): {name: PPD_7 (E519R - CN7), src: 'schematic A1200 Rev 1, page 8'}
+Net-(CN7-16): {name: _RESET (E525R - CN7), src: 'schematic A1200 Rev 1, page 8'}
+Net-(CN11-2): {name: _CHNG (E586R - CN11), src: 'schematic A1200 Rev 1, page 9'}
+Net-(CN11-4): {name: _MTR0 (E599R - CN11), src: 'schematic A1200 Rev 1, page 9'}
+Net-(CN11-8): {name: _INDEX (E596R - CN11), src: 'schematic A1200 Rev 1, page 9'}
+Net-(CN11-10): {name: _SEL0 (E580R - CN11), src: 'schematic A1200 Rev 1, page 9'}
+Net-(CN11-12): {name: _SEL1 (E595R - CN11), src: 'schematic A1200 Rev 1, page 9'}
+Net-(CN11-18): {name: DIR (E593R - CN11), src: 'schematic A1200 Rev 1, page 9'}
+Net-(CN11-20): {name: _STEP (E592R - CN11), src: 'schematic A1200 Rev 1, page 9'}
+Net-(CN11-22): {name: _DKWDB (E591R - CN11), src: 'schematic A1200 Rev 1, page 9'}
+Net-(CN11-24): {name: _DKWEB (E590R - CN11), src: 'schematic A1200 Rev 1, page 9'}
+Net-(CN11-26): {name: _TRK0 (E589R - CN11), src: 'schematic A1200 Rev 1, page 9'}
+Net-(CN11-28): {name: _WPROT (E588R - CN11), src: 'schematic A1200 Rev 1, page 9'}
+Net-(CN11-30): {name: _DKRD (E582R - CN11), src: 'schematic A1200 Rev 1, page 9'}
+Net-(CN11-32): {name: _SIDE (E587R - CN11), src: 'schematic A1200 Rev 1, page 9'}
+Net-(CN11-34): {name: _RDY (E581R - CN11), src: 'schematic A1200 Rev 1, page 9'}
+Net-(CN5-8): {name: _MTRX (E583R - CN5), src: 'schematic A1200 Rev 1, page 9'}
+Net-(CN5-9): {name: _SEL2 (E584R - CN5), src: 'schematic A1200 Rev 1, page 9'}
+Net-(CN5-10): {name: _RESET (E585R - CN5), src: 'schematic A1200 Rev 1, page 9'}
+Net-(CN5-20): {name: _SEL3 (E594R - CN5), src: 'schematic A1200 Rev 1, page 9'}

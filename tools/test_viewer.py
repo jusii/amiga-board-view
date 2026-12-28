@@ -1727,16 +1727,17 @@ with sync_playwright() as p:
     check('A4000 R465: a resistor between two nets has no such warning', g.locator('#out .samenet').count() == 0 and g.locator('#out .phead').count() == 1)
     g.close()
     # ---- net names: a schematic suggestion, "Suggest a name", a display name before the original, friendly part names
-    # A1200 Rev 2B Net-(P1A-92): every reading at its pins (U0.20, U1.24, U5.34 on page 3, U20.13, R951G.1) names _DS.
-    g = open_page(b, '#board=a1200-r2b&signal=Net-(P1A-92)'); g.wait_for_timeout(400)
+    # A1200 Rev 1D.1 Net-(C629-1): the reading at its pin U9.2 (page 11) names _PWR_BAD. (Until 28 December 2026 this was the Rev 2B's
+    # Net-(P1A-92), which now has its confirmed name _DS.)
+    g = open_page(b, '#board=a1200-r1d1&signal=Net-(C629-1)'); g.wait_for_timeout(400)
     out = g.inner_text('#out')
-    check('a1200-r2b: a tool-named net shows what the schematic suggests, as a suggestion', 'The schematic, for another revision, suggests _DS (page 3); not confirmed.' in out)
+    check('a1200-r1d1: a tool-named net shows what the schematic suggests, as a suggestion', 'The schematic, for another revision, suggests _PWR_BAD (page 11); not confirmed.' in out)
     sh = g.inner_text('#out h2.sigh')
-    check(f'a1200-r2b: the unnamed net is named by the pins it joins, not by the suggestion ({sh})', sh.startswith('unnamed net: U0 pin 20, U1 pin 24, U5 pin 34 +') and 'Net-(P1A-92)' in sh and '_DS' not in sh)
+    check(f'a1200-r1d1: the unnamed net is named by the pins it joins, not by the suggestion ({sh})', sh.startswith('unnamed net: U9 pin 2, U13 pin 1, U49 pin 1 +') and 'Net-(C629-1)' in sh and '_PWR_BAD' not in sh)
     href = g.get_attribute('#out a.sname', 'href') or ''
     q = urllib.parse.parse_qs(urllib.parse.urlparse(href).query)
     check('"Suggest a name" opens the name form filled in, the suggestion as the name', href.startswith('https://github.com/stefanskotte/amiga-board-view/issues/new?')
-          and q.get('template') == ['name.yml'] and q.get('name') == ['_DS'] and q.get('net') == ['Net-(P1A-92)'] and 'U0.20' in q.get('note', [''])[0] and len(href) < 6200)
+          and q.get('template') == ['name.yml'] and q.get('name') == ['_PWR_BAD'] and q.get('net') == ['Net-(C629-1)'] and 'U9.2' in q.get('note', [''])[0] and len(href) < 6200)
     g.close()
     g = open_page(b, '#board=a600-r2a&signal=Net-(CN7-10)'); g.wait_for_timeout(400)
     check('a600-r2a: Net-(CN7-10) has no reading on the sheet: no suggestion, but "Suggest a name"', g.locator('#out p.suggest').count() == 0 and g.locator('#out a.sname', has_text='Suggest a name').count() == 1)

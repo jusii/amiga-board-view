@@ -114,7 +114,7 @@ const SHOWN: Record<string, JobId[]> = {
   rea3000th: ['black', 'green', 'red', 'recap', 'battery'], 'rea3000-r10': ['black', 'green', 'red', 'recap', 'battery'], 'rea3000-r13': ['black', 'green', 'red', 'recap', 'battery'], 'rea3000-r14': ['black', 'green', 'red', 'recap', 'battery'],
   'a500-r8a': ['black', 'green', 'recap', 'battery'], 'a1200-r1d1': ['black', 'green', 'recap', 'battery'], 'a1200-r2b': ['black', 'green', 'recap', 'battery'],
   a4000: ['black', 'red', 'recap', 'battery'], 'a4000-r2': ['black', 'red', 'recap', 'battery'], 'a4000-rb-chris': ['black', 'red', 'recap', 'battery'], rea4000cr: ['black', 'red', 'recap', 'battery'],
-  'a4000t-r4': ['black', 'recap', 'battery'], 'a600-r2a': ['black', 'red', 'recap'], 'cd32-r3': ['black', 'red', 'recap'], 'cd32-r41': ['black', 'red', 'recap'],
+  'a4000t-r4': ['black', 'recap', 'battery'], 'a600-r2a': ['black', 'red', 'recap'], 'cd32-r3': ['black', 'green', 'red', 'recap'], 'cd32-r41': ['black', 'green', 'red', 'recap'],
   'a1200-clone': ['red', 'recap'], recd32: ['red', 'recap'], a2386: ['battery'], a4092: ['recap'], a4770: ['recap'], 'a3000-daughterboard': ['recap'],
   'rea1200-r10': ['red', 'recap'], 'rea1200-r11': ['red', 'recap'], 'rea1200-r12': ['red', 'recap'], 'rea1200-r14': ['red', 'recap'], 'rea1200-r141': ['red', 'recap'],
   'rea1200-r15': ['red', 'recap'], 'rea1200-r17': ['red', 'recap'], 'rea4091-r4': ['recap'], 'rea4091-r3': ['recap'], 'rea4091-mini': ['recap'],
@@ -137,9 +137,9 @@ describe.skipIf(!existsSync(DIR + 'a2000.json'))('the real boards', () => {
     const names = k.ok ? k.view.nets.map(n => m.data.nets[n]) : []
     expect(names).toContain('_KBRST'); expect(names).toContain('_CPURST'); expect(names).not.toContain('BURST')
   })
-  it('A1200 Rev 1D.1: only U19 is named as RAM; U16 to U18 are on the data lines with no job in the data', () => {
+  it('A1200 Rev 1D.1: U16 to U19 are its RAM, named from its own sheet', () => {
     const g = jobOn(real('a1200-r1d1'), job('green'))
-    expect(g.ok && g.view.parts.map(x => x.part.ref)).toEqual(['U19'])
-    expect(g.ok && g.view.also.map(o => o.ref)).toEqual(['U16', 'U17', 'U18'])
+    expect(g.ok && g.view.parts.map(x => x.part.ref)).toEqual(['U16', 'U17', 'U18', 'U19'])
+    expect(g.ok && g.view.also.map(o => o.ref)).toEqual([])
   })
 })
