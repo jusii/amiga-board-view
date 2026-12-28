@@ -1627,6 +1627,16 @@ with sync_playwright() as p:
     n2, _ = g.evaluate(pix)
     check(f'with reduced motion the trace is drawn still: no animation frames ({g.evaluate("window.__abv.preview().frames")}), the drawing still there ({n2} colours)', g.evaluate('window.__abv.preview().frames') == 0 and n2 > 20)
     g.close()
+    # the board list in the top bar is as wide as the name it shows: none is cut or runs under the arrow
+    CUT = """() => { const e = document.getElementById('b'), was = e.value, x = document.createElement('canvas').getContext('2d'), cut = []
+      for (const o of e.options) { if (!o.value) continue; e.value = o.value; const c = getComputedStyle(e); x.font = c.font
+        if (x.measureText(o.text).width > e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) + 1) cut.push(o.text) }
+      e.value = was; const b = document.getElementById('bar'); return [cut, b.scrollWidth - b.clientWidth, document.getElementById('s').offsetWidth] }"""
+    q = open_page(b, '#board=a3000-daughterboard')
+    for w in (1280, 1360, 1500, 1920):
+        q.set_viewport_size({'width': w, 'height': 800}); q.wait_for_timeout(150); cut, over, find = q.evaluate(CUT)
+        check(f'at {w} px the board list shows every name whole, and the bar fits (cut {cut}, over {over}, search {find} px)', not cut and over <= 0 and find >= 90)
+    q.close()
     # choosing from the board list on the start page: Back returns to it (the start page's own step is kept)
     g = open_page(b, '')
     g.select_option('#b', 'a500-r8a'); g.wait_for_function("() => !window.__abv.home() && window.__abv.model() && window.__abv.model().data.id === 'a500-r8a'", timeout=30000)
