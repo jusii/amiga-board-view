@@ -26,6 +26,8 @@ Working: the site (`dist/index.html`, which loads `dist/data/<id>.json` per boar
 | rea1200-r10, -r11, -r12, -r14, -r141, -r15, -r17 | ReAmiga 1200 Rev 1.0 to 1.7, one per revision | reamiga_<zip name> (zips from reamiga.info, pinned by sha256) | ReAmiga terms |
 | a1200-clone | A1200 Rev 1D.4 clone (untested, says its author) | reamiga_a1200-clone | ReAmiga terms |
 | rea3000 | A3000 Rev 9.4 remake | reamiga_a3000rev94 | ReAmiga terms |
+| rea3000th | ReAmiga 3000TH Rev 1.0, through-hole remake with SIMM sockets | reamiga_reamiga3000th | ReAmiga terms |
+| rea3000-r10, -r13, -r14 | ReAmiga 3000 Rev 1.0, 1.3 and 1.4, the same with surface mount parts and more additions | reamiga_reamiga3000, ...rev13, ...rev14 | ReAmiga terms |
 | rea4000cr | ReAmiga 4000CR, from A4000 CR Rev D | reamiga_reamiga4000cr | ReAmiga terms |
 | recd32 | ReCD32 | reamiga_recd32 | ReAmiga terms |
 | rea4091-r4, -r3, -mini | ReA4091 Rev 4, Rev 3, Mini (reproduction of the Commodore A4091 Zorro III SCSI-2 card, blessed by its designer Dave Haynie) | a4091_hardware (EasyEDA Standard JSON) | CC BY-SA 4.0 |
@@ -157,9 +159,25 @@ Net names and friendly part names (18 December 2026, from a community member who
 - How it works is a dialog (`#helpd`). It opens from More, the footer, About's link and `?`, with What the labels mean first. The footer is one line of links.
 - Live board preview (18 December 2026, owner picked option A; design in `docs/superpowers/specs/2026-12-18-start-page-preview-design.md`): from 1100 px wide a column on the right (`#hprev`, `web/src/homepreview.ts`) draws the board under the pointer or keyboard focus (by default the last board, else the first on the page), with its name, "N parts · M nets", source and licence links and "Open … →"; Continue sits at its top. Below 1100 px it is hidden. The drawing (`web/src/preview.ts`) is outline, top and bottom tracks and pads only, in the theme's board colours; one signal is traced with dashes flowing out from its start pad, only while the start page shows, still with reduced motion. The previews are built by `tools/preview.py` (called from `build.py`): `data/preview/<id>.json` on the site, fetched on first hover; embedded in the offline file (`ABV_DATA.previews`). It leaves out Chris's hatched fills and copper lettering drawn as tracks. The traced signal is a reset net if there is one, else the busiest signal with at most 40 pads (`pick_trace`). Sizes: 1.4 MB in all, largest 82 kB raw (ReAmiga 4000CR), about 40 kB gzipped; the 40 kB raw aim is not met on the dense boards.
 - The README's pictures (28 December 2026) are `docs/pictures/*.webp`, taken from the live site by `tools/readme_shots.py [NAME...]`; take them again when the interface changes, and look at each one before committing. No schematic sheet in them (CC BY-NC-ND).
-- Windows up to 820 px tall get tighter spacing. From 1100 px wide the rows are closer still (25 December 2026): the 30th board added a row, and on Linux, where the font is wider and names wrap, the page scrolled. The test now measures it in a wide font too, as a Mac's font hides this. In the wide font 1280×720 was then close to full, so the A4000T moved into the A4000's row (28 December 2026), which frees one row; the next one after that will need more than spacing. A UX agent reviewed the first build; its fixes are in. One suggestion was left for its own change: stronger grey text in the contrast theme, which touches every page.
+- Windows up to 820 px tall get tighter spacing. From 1100 px wide the rows are closer still (25 December 2026): the 30th board added a row, and on Linux, where the font is wider and names wrap, the page scrolled. The test now measures it in a wide font too, as a Mac's font hides this. In the wide font 1280×720 was then close to full, so the A4000T moved into the A4000's row (28 December 2026), which frees one row. The four ReAmiga 3000 boards took it the same day (A3000 has two rows): the content is 664 px of the 674 in the wide font at 1280×720, 624 in a Mac's, so the next row will need more than spacing. A UX agent reviewed the first build; its fixes are in. One suggestion was left for its own change: stronger grey text in the contrast theme, which touches every page.
 
 ## Known issues
+- ReAmiga 3000 boards (added 28 December 2026, `boards/rea3000th`, `rea3000-r10`, `rea3000-r13`, `rea3000-r14`): John Hertell's remakes after his A3000 Rev 9.4, from the zips on https://www.reamiga.info/?page_id=40, pinned by sha256. `rea3000` stays the Rev 9.4. In the board list they follow it, so the `order` of every later board went up by 4 (nothing else in those boards changed: without the four new ones `build/boards.json` hashes as before).
+  - Revision: the silkscreen of each layout says it (3000TH - Rev 1.0, Rev 1.0, Rev 1.3, Rev 1.4cc). The project name inside the 1.3 and 1.4 files still says Rev 1.0; it was not updated. Terms: `AboutThis.txt` in each zip. The 1.3 and 1.4 files add "AmigaKIT is NOT allowed to sell ANY of my ReAmiga projects." and no warranty; both are in the boards' notes.
+
+    | Board | Parts | Pads | Nets | Track ends that match | Mismatch |
+    |---|---|---|---|---|---|
+    | rea3000th | 546 | 4,357 | 1,086 | 6,732 | 0 |
+    | rea3000-r10 | 460 | 4,183 | 984 | 7,214 | 0 |
+    | rea3000-r13 | 465 | 4,229 | 1,003 | 7,299 | 0 |
+    | rea3000-r14 | 524 | 4,434 | 1,044 | 7,555 | 0 |
+
+  - Net names (`tools/layout_names.py`): 483, 471, 471 and 473 named, with ground, +5V, +12V and -12V on each. Compared with the Rev 9.4 by the chips each named signal reaches: they differ only where the ROM tower (U182, U183) is gone, at A11 (next line), and on the Rev 1.4 at the LED drivers U998 and U999. The SIMM lines `11-N/C`, `19-A10`, `29-A11` and `47-_WE` are the layout's own pad names, with the socket's pin number in front.
+  - Pads the layout gives to no part, on all four: the pin on A11 of both ROM sockets (U180 and U181 list 41 pins of 42; the hole itself is on A11), three pins of RP891 (its holes go to the SIMM sockets), and, as on the Rev 9.4, the daughterboard and video slots. On the Rev 1.3 also the 16 signal LEDs, their resistors and the two buttons (68 surface pads): seen as exposed metal only. The notes say so; nothing was filled in.
+  - Repeated references in the files are kept as "CN2 (2)"; the two LED drivers of the Rev 1.3 have no reference.
+  - The four PALs (U202, U203, U701, U714) have their pin roles from the same equations as the Rev 9.4 (`tools/fetch_pals.py`); `tests/test_chips.py` compares them with each board. The Rev 1.4 writes its chip RAM as `256Kx4 DRAM`, which `chips/_match.yaml` now takes.
+  - 3D: no models, as on the Rev 9.4. 47 to 52 parts per board are plain boxes, on the surface mount ones mostly capacitors with four pads (two sizes in one place).
+  - Repair agent, real model: 8 of 8 questions without a fault, two per board (`web/eval/tried.json`).
 - A3000 daughterboard Rev 9 (added 24 December 2026, `boards/a3000-daughterboard`): github.com/iansbremner/Amiga-3000-Daughterboard at commit 44da921, GPL-3.0 (its LICENSE file; the board files carry no other terms). 90 parts, 295 nets, 1,150 pins, every pin on a net, 10 pins alone on theirs. Track ends against nets: 1,596 match, 0 mismatch. A second check drew all copper at 0.04 mm per pixel: no two nets touch, and every net is one piece.
   - Origin: the repository does not say how the layout was made. Its silkscreen repeats Commodore's name and 1989 copyright line, as the original's would; nothing in it points at another project's files.
   - Compared by eye and by row position with sheets 17 and 18 of the AmigaWiki A3000 set (Commodore 313251 Rev D; the reader cannot follow these pages): EDGE1, EDGE2, CN451 and CN452 carry the same signals. EC3 and VC3 are `_EC3` and `_VC3` there. C458 (_C4 to ground) is 0.22uF in the layout and its parts list, 47pF on the sheet: shown in the board's note, not settled. The slots' other pins and the resistor packs were only sampled.
@@ -290,7 +308,7 @@ In the Repair panel's start state, under the guide, "Common jobs" with a Beta pi
 
 | Board | Black | Green | Red | Recap | Battery |
 |---|---|---|---|---|---|
-| a2000, a500p, rea3000 | yes | yes (8) | yes | yes | yes |
+| a2000, a500p, rea3000, rea3000th, rea3000-r10, -r13, -r14 | yes | yes (8) | yes | yes | yes |
 | a500-r8a | yes | yes (8; U2, U12 on DRD unnamed) | no ROM named | yes (plus not known) | yes (BT9, no type) |
 | a1200-r1d1, a1200-r2b | yes | U19 only (U16 to U18 on DRD unnamed) | no ROM named | yes | yes (BT9, no type) |
 | a4000, a4000-r2, a4000-rb-chris, rea4000cr | yes | no RAM named | yes (U175, U176) | yes | yes |

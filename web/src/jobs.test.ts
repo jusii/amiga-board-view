@@ -111,6 +111,7 @@ describe('each job on a small board', () => {
 const DIR = '../dist/data/'
 const SHOWN: Record<string, JobId[]> = {
   a2000: ['black', 'green', 'red', 'recap', 'battery'], a500p: ['black', 'green', 'red', 'recap', 'battery'], rea3000: ['black', 'green', 'red', 'recap', 'battery'],
+  rea3000th: ['black', 'green', 'red', 'recap', 'battery'], 'rea3000-r10': ['black', 'green', 'red', 'recap', 'battery'], 'rea3000-r13': ['black', 'green', 'red', 'recap', 'battery'], 'rea3000-r14': ['black', 'green', 'red', 'recap', 'battery'],
   'a500-r8a': ['black', 'green', 'recap', 'battery'], 'a1200-r1d1': ['black', 'green', 'recap', 'battery'], 'a1200-r2b': ['black', 'green', 'recap', 'battery'],
   a4000: ['black', 'red', 'recap', 'battery'], 'a4000-r2': ['black', 'red', 'recap', 'battery'], 'a4000-rb-chris': ['black', 'red', 'recap', 'battery'], rea4000cr: ['black', 'red', 'recap', 'battery'],
   'a4000t-r4': ['black', 'recap', 'battery'], 'a600-r2a': ['black', 'red', 'recap'], 'cd32-r3': ['black', 'red', 'recap'], 'cd32-r41': ['black', 'red', 'recap'],

@@ -9,7 +9,8 @@ from playwright.sync_api import sync_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.makedirs(R + '/build/shots', exist_ok=True)
 EXPECT = {'a4000': 5458, 'a500p': 4268, 'a2000': 7674,   # pads checked per board; must not change
           'rea1200-r10': 3573, 'rea1200-r11': 3567, 'rea1200-r12': 3568, 'rea1200-r14': 3536, 'rea1200-r141': 3536, 'rea1200-r15': 3632,
-          'rea1200-r17': 3526, 'a1200-clone': 3248, 'rea3000': 10072, 'rea4000cr': 5620, 'recd32': 2357,
+          'rea1200-r17': 3526, 'a1200-clone': 3248, 'rea3000': 10072, 'rea3000th': 8504, 'rea3000-r10': 7588, 'rea3000-r13': 7634, 'rea3000-r14': 7939,
+          'rea4000cr': 5620, 'recd32': 2357,
           'a3000-daughterboard': 2114}
 GPL = 'https://www.gnu.org/licenses/gpl-3.0.html'
 SLIDE = "([i, v]) => { const r = document.getElementById(i); r.value = String(v); r.dispatchEvent(new Event('input')) }"

@@ -8,6 +8,7 @@ import os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 COMMIT = '4aabef13c4dd96a2fabe185c38b32ebd1ce0692d'
 A4000, REA1200 = ['a4000', 'a4000-r2', 'a4000-rb-chris'], ['a1200-r1d1', 'a1200-clone', *('rea1200-r' + r for r in ('10', '11', '12', '14', '141', '15', '17'))]
+A3000 = ['rea3000', 'rea3000th', 'rea3000-r10', 'rea3000-r13', 'rea3000-r14']
 REA4091 = ['rea4091-r3', 'rea4091-r4', 'rea4091-mini']
 # file: (what it does, its places, pins of the part where the file has the numbers of the 24-pin DIP and the board a PLCC)
 WANT = {
@@ -23,10 +24,10 @@ WANT = {
     'A4000T/p652': ('A4000T SCSI and IDE cycles', {'a4000t-r4': 'P652'}, 28),
     'A4000T/p701': ('A4000T interrupt priority and bus grant', {'a4000t-r4': 'P701'}, 0),
     'A4000T/p702': ('A4000T Zorro address decoder', {'a4000t-r4': 'P702'}, 0),
-    'A3000/u202': ('A3000 chip RAM strobes, one half', {'rea3000': 'U202'}, 0),
-    'A3000/u203': ('A3000 chip RAM strobes, other half, and bridge', {'rea3000': 'U203'}, 0),
-    'A3000/u701': ('A3000 interrupt priority and bus grant', {'rea3000': 'U701'}, 0),
-    'A3000/u714': ('A3000 Zorro address decoder', {'rea3000': 'U714'}, 0),
+    'A3000/u202': ('A3000 chip RAM strobes, one half', {b: 'U202' for b in A3000}, 0),
+    'A3000/u203': ('A3000 chip RAM strobes, other half, and bridge', {b: 'U203' for b in A3000}, 0),
+    'A3000/u701': ('A3000 interrupt priority and bus grant', {b: 'U701' for b in A3000}, 0),
+    'A3000/u714': ('A3000 Zorro address decoder', {b: 'U714' for b in A3000}, 0),
     'A1200/xu1': ('A1200 Rev 2B ROM fixes (XU1 is an option, not fitted on every board; its _CB_ENA is the same signal U37 makes)', {'a1200-r2b': 'XU1'}, 0),
     'A1200/xu9': ('A1200 ROM wait states (XU9 is an option, not fitted on every board)', {b: 'XU9' for b in REA1200}, 0),
     **{f'A4091/u{n}': (what, {b: f'U{n}' for b in REA4091}, 28) for n, what in (

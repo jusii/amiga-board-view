@@ -218,5 +218,5 @@ def test_the_12_volt_rails_again_from_the_raw_pads():
         for p in b['parts']:
             if p[0].startswith('LF1') and p[3][0][8] != p[3][1][8]:
                 a, c = sorted((name[x[8]] for x in p[3]), key=len); assert c == a + ' IN', f'{bid} {p[0]}'
-    assert seen == 18
+    assert seen == 26
     assert not [v for v in net_names.load(ROOT, 'recd32', B['recd32']['nets']).values() if v[0].endswith(' IN')]   # its filters have one pad each in the data

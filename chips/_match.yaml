@@ -41,7 +41,7 @@
 - {chip: "27C800", value: '27C400|27C800|^62408$|^ROM\b', pads: 42}
 - {chip: "MSM6242", value: 'MSM6242', pads: 18}
 - {chip: "RP5C01", value: 'RP5C01', pads: 18}
-- {chip: "256Kx4", value: '^XX4256|^256Kx4$', pads: 20}
+- {chip: "256Kx4", value: '^XX4256|^256Kx4( DRAM)?$', pads: 20}
 - {chip: "256Kx16", value: '416C256|256Kx16', pads: 40}
 - {chip: "512Kx8", value: '514800|512Kx8', pads: 28}
 - {chip: "7416245", value: '74ABT16245', pads: 48}

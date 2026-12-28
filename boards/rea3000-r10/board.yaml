@@ -1,0 +1,34 @@
+id: rea3000-r10
+order: 20
+name: ReAmiga 3000 Rev 1.0
+kind: 'Open remake of the Commodore A3000 with surface mount parts and changes: parts and traces differ from the original'
+credit: John Hertell, reamiga.info
+licence: ReAmiga terms
+visibility: public
+layout:
+  source: reamiga_reamiga3000
+  path: ReAmiga3000/ReAmiga3000.lay6
+  reader: sprint
+  gerbers:
+    top: ReAmiga3000/ReAmiga3000/ReAmiga3000_copper_top.gtl
+    bottom: ReAmiga3000/ReAmiga3000/ReAmiga3000_copper_bottom.gbl
+    inner1: ReAmiga3000/ReAmiga3000/ReAmiga3000_copper_inner1.gl2
+    inner2: ReAmiga3000/ReAmiga3000/ReAmiga3000_copper_inner2.gl3
+silk:   # the printed silkscreen, lined up with the board by the top copper of the same Gerber set
+  top: ReAmiga3000/ReAmiga3000/ReAmiga3000_silkscreen_top.gto
+  bottom: ReAmiga3000/ReAmiga3000/ReAmiga3000_silkscreen_bottom.gbo
+  copper: ReAmiga3000/ReAmiga3000/ReAmiga3000_copper_top.gtl
+mask:   # solder mask openings of the same Gerber set, lined up as the silkscreen; drawn as exposed metal
+  top: ReAmiga3000/ReAmiga3000/ReAmiga3000_soldermask_top.gts
+  bottom: ReAmiga3000/ReAmiga3000/ReAmiga3000_soldermask_bottom.gbs
+sources:
+- name: reamiga_reamiga3000
+  url: https://www.reamiga.info/webfiles/R3000/ReAmiga3000.zip
+  sha256: db43a35f2adaf5cbb9efb477db74032ee85d3efb0ed1327d35e7dadc10303915
+  licence: ReAmiga terms
+note: 'The author lists as changed from his A3000 Rev 9.4 (reamiga.info): the resistors, capacitors and other passives are surface mount, and most EMI parts are gone; SIMM sockets instead of ZIP RAM, 8 MB SIMMs only; no ROM tower, only 27C400 or 27C800 ROMs; a CR2032 cell that must not be charged instead of the Varta battery; an optional oscillator for the FPU; a DS1100Z-25 fits as the delay line and a low voltage detector as the reset; separate LEDs for +5V, power and hard disk; pin headers for the SCSI and 9-pin serial connectors. His page on Rev 1.3 says the mini DIN keyboard connector of the revisions before it had signals mixed up. Connections come from the copper in the board''s Gerbers; nets have generated names. The layout file has no pin numbers, so pads are numbered in file order, not by pin. On both ROM sockets (U180, U181) the pin on A11 is a hole of its own in the layout, so each lists 41 pins of 42 and A11 does not name them; the resistor pack RP891 lists 5 of 8 for the same reason. The archive also holds an LED board, not shown here. The author''s terms: "Feel free to use it. BUT if you change it let it be open. It is ok to sell it at a hobby-basis." Companies are asked to contact the author first. No warranty.'
+known_track_mismatches: 0
+schematic:
+  set: A3000
+  same_revision: false
+  note: This schematic is the Commodore A3000. This board is the ReAmiga 3000 Rev 1.0, a remake with changes, so parts and signals with the same name may be different circuits.

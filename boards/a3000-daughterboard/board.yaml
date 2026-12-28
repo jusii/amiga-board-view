@@ -1,5 +1,5 @@
 id: a3000-daughterboard
-order: 36
+order: 40
 name: A3000 daughterboard Rev 9
 kind: 'Open remake of the Commodore A3000 daughterboard, the slot board that stands in the A3000: not a motherboard'
 credit: iansbremner (github.com/iansbremner)
