@@ -1540,7 +1540,7 @@ with sync_playwright() as p:
         a.click('#agmore summary'); check('on a board the prompt names it, and the client last picked is kept', 'A600 Rev 2A (board id a600-r2a)' in a.inner_text('#agent') and a.get_attribute('#agent button[data-id=codex]', 'aria-pressed') == 'true')
         a.click('#px'); a.click('#pbtn'); check('opened again with Details, the tab and its button agree', a.is_visible('#agent') and a.get_attribute('#agentb', 'aria-pressed') == 'true')
         wide = []
-        for w in (1100, 1251, 1280, 1400, 1499, 1500):
+        for w in (1100, 1251, 1280, 1400, 1599, 1600):
             a.set_viewport_size({'width': w, 'height': 720}); a.wait_for_timeout(100); wide.append(a.evaluate("() => { const r = document.getElementById('pbtn').getBoundingClientRect(); return r.right <= innerWidth && document.getElementById('b').offsetWidth >= 100 }"))
         check(f'the top bar has room for it: Details and the board list stay whole ({wide})', all(wide))
         a.click('#agentb'); a.wait_for_timeout(100); check('the same button closes the panel again', not a.is_visible('#agent') and a.get_attribute('#agentb', 'aria-pressed') == 'false')
@@ -1631,11 +1631,15 @@ with sync_playwright() as p:
     CUT = """() => { const e = document.getElementById('b'), was = e.value, x = document.createElement('canvas').getContext('2d'), cut = []
       for (const o of e.options) { if (!o.value) continue; e.value = o.value; const c = getComputedStyle(e); x.font = c.font
         if (x.measureText(o.text).width > e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) + 1) cut.push(o.text) }
-      e.value = was; const b = document.getElementById('bar'); return [cut, b.scrollWidth - b.clientWidth, document.getElementById('s').offsetWidth] }"""
+      let over = -1e9, find = 1e9; const b = document.getElementById('bar')
+      for (const o of e.options) { if (!o.value) continue; e.value = o.value; over = Math.max(over, b.scrollWidth - b.clientWidth); find = Math.min(find, document.getElementById('s').offsetWidth) }
+      e.value = was; return [cut, over, find] }"""
     q = open_page(b, '#board=a3000-daughterboard')
-    for w in (1280, 1360, 1500, 1920):
-        q.set_viewport_size({'width': w, 'height': 800}); q.wait_for_timeout(150); cut, over, find = q.evaluate(CUT)
-        check(f'at {w} px the board list shows every name whole, and the bar fits (cut {cut}, over {over}, search {find} px)', not cut and over <= 0 and find >= 90)
+    for font in ('', 'in a wide font '):   # as on Linux
+        if font: q.add_style_tag(content='#bar *{font-family:Verdana,"DejaVu Sans",sans-serif!important}')
+        for w in (1280, 1360, 1599, 1600, 1800, 1920):
+            q.set_viewport_size({'width': w, 'height': 800}); q.wait_for_timeout(150); cut, over, find = q.evaluate(CUT)
+            check(f'{font}at {w} px the board list shows every name whole, at most a note in brackets is shortened, and the bar fits (cut {cut}, over {over}, search {find} px)', all('(' in x for x in cut) and over <= 0 and find >= 90)
     q.close()
     # choosing from the board list on the start page: Back returns to it (the start page's own step is kept)
     g = open_page(b, '')
