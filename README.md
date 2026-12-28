@@ -1,16 +1,56 @@
 # Amiga Board View
 
-An open explorer for Amiga motherboards and expansion cards, for people who repair them and people who make new ones. Pick a board, find a part, follow a signal from pin to pin, and see where it goes. Open a part and lines go to every other part it shares a signal with (the star view), so you can see at a glance which chips are involved. The 3D switch on the board shows it as a slab you can turn, tilt and flip to match a board on the bench, with the same part, signals and star lines as the flat view. Parts are boxes whose heights are estimated from the package type, not measured. Layers apart pulls the copper layers away from each other, so inner layers and the vias of a followed signal can be seen. The flat 2D view stays the tool for close tracing. The Schematic button shows the board's Commodore schematic from amigawiki.org beside it: opening a part finds its reference on the sheets, followed signals are marked in their colours, and a click on a marked name goes to it on the board. A dashed mark is only a possible match (a similar name, a bus label, or another revision). Machines with a schematic but no open board yet (A600, A3000T, A4000T and others) can be opened on their own and searched. Bench notes let you write down what you measured, tried or replaced, on a pin, a part or anywhere on the board. They stay in your browser, and a set of notes (an overlay, for example one repair) can be exported to a file, sent with a board to someone else, added to and sent back.
+An open explorer for Amiga motherboards and expansion cards, for people who repair them and people who make new ones. Pick a board, find a part, follow a signal from pin to pin, and see where it goes. Use it at **[amigainfo.com](https://amigainfo.com)**, or [offline](#use-it-offline).
 
-Opening a port (serial, parallel, video, floppy, game ports, keyboard, internal floppy, IDE, power) shows its pinout: a drawing of the connector with each pin's signal, and a switch between looking into the port and looking from behind at the solder side. The drawing always says which way it is seen. Next to each pin is the net the board has on it, and any difference from the pinout is marked and explained. Pins whose signal no source confirms say "not confirmed". Search finds ports by name.
-
-Hover a pin, or follow a signal, to see the voltage a working board should have there, with the reason: a supply, or what the resistors on the signal set (the A2000's audio reference is 2.5 V, by R209 and R210). "When nothing else drives it" is the resting level of a signal that chips or a connector can change, and those pins are named. They are worked out from the board's parts, not measured, and a signal the parts do not settle shows none.
-
-amigapcb.org, which many of us relied on for this, was retired in December 2026. Amiga Board View is built only from openly licensed board data, so anyone may use, copy, fix and host it. That now includes Chris's own boards from amigapcb.org, published under CC BY-SA 4.0 (see below).
+[![Six signals followed at once on the A4000 Rev B, each in its own colour](docs/pictures/traces.webp)](https://amigainfo.com/#board=a4000&signal=_AS&signal=R_W&signal=_CDAC&signal=_RESET&signal=A_21&signal=D_24)
 
 **It never guesses a connection.** People cut and bridge traces based on what it shows, so anything not known from the sources is shown as unknown.
 
+## What it does
+
+### Find a part and see what it talks to
+
+Open a part and lines go to every other part it shares a signal with (the star view), so you can see at a glance which chips are involved. The panel lists each pin, its signal and where it goes.
+
+[![U152 on the A4000 Rev B with star lines to the parts it shares signals with, and _KBRST followed in yellow](docs/pictures/follow.webp)](https://amigainfo.com/#board=a4000&part=U152&signal=_KBRST)
+
+### Turn the board in 3D
+
+The 3D switch shows the board as a slab you can turn, tilt and flip to match one on the bench, with the same part, signals and star lines as the flat view. Part heights are estimated from the package type, not measured. The flat 2D view stays the tool for close tracing.
+
+| Several signals round U890 | One part and its connections |
+|---|---|
+| [![Followed traces in colour round U890 in 3D](docs/pictures/3d-traces.webp)](https://amigainfo.com/#board=a4000&signal=_AS&signal=R_W&signal=_CDAC&signal=_RESET&signal=A_21&signal=D_24&view=3d) | [![U152 in 3D with its star lines](docs/pictures/3d.webp)](https://amigainfo.com/#board=a4000&part=U152&signal=_KBRST&view=3d) |
+
+**Layers apart** pulls the copper layers away from each other, so inner layers and the vias of a followed signal can be seen.
+
+[![The A4000 Rev B's copper layers pulled apart, with six followed signals running between them](docs/pictures/layers.webp)](https://amigainfo.com/#board=a4000&signal=_AS&signal=R_W&signal=_CDAC&signal=_RESET&signal=A_21&signal=D_24&view=3d)
+
+### Check a port's pinout
+
+Opening a port (serial, parallel, video, floppy, game ports, keyboard, internal floppy, IDE, power) shows its pinout: a drawing of the connector with each pin's signal, and a switch between looking into the port and looking from behind at the solder side. The drawing always says which way it is seen. Next to each pin is the net the board has on it, and any difference from the pinout is marked and explained. Pins whose signal no source confirms say "not confirmed". Search finds ports by name.
+
+[![The A1200 Rev 2B's RGB video port with its pinout](docs/pictures/port.webp)](https://amigainfo.com/#board=a1200-r2b&part=CN9)
+
+### Know what voltage to expect
+
+Hover a pin, or follow a signal, to see the voltage a working board should have there, with the reason: a supply, or what the resistors on the signal set (the A2000's audio reference is 2.5 V, by R209 and R210). "When nothing else drives it" is the resting level of a signal that chips or a connector can change, and those pins are named. They are worked out from the board's parts, not measured, and a signal the parts do not settle shows none.
+
+### Read the schematic beside the board
+
+The Schematic button shows the board's Commodore schematic from amigawiki.org beside it: opening a part finds its reference on the sheets, followed signals are marked in their colours, and a click on a marked name goes to it on the board. A dashed mark is only a possible match (a similar name, a bus label, or another revision). Machines with a schematic but no open board yet can be opened on their own and searched.
+
+### Keep bench notes
+
+Write down what you measured, tried or replaced, on a pin, a part or anywhere on the board. Notes stay in your browser, and a set of notes (an overlay, for example one repair) can be exported to a file, sent with a board to someone else, added to and sent back.
+
+## Where the boards come from
+
+amigapcb.org, which many of us relied on for this, was retired in December 2026. Amiga Board View is built only from openly licensed board data, so anyone may use, copy, fix and host it. That now includes Chris's own boards from amigapcb.org, published under CC BY-SA 4.0 (see below).
+
 ## Boards
+
+[![The start page with every board, by machine](docs/pictures/start.webp)](https://amigainfo.com/)
 
 | Board | What it is | Source | Licence |
 |---|---|---|---|
@@ -51,6 +91,7 @@ Each port type is one file in `pinouts/`, with every pin's signal and the source
 - **Code** (everything in `tools/`, `web/` and `tests/`): GPL-3.0-or-later, see `LICENSE`. The licences of the packages inside the chat are in `chat.LICENSES.txt` on the site.
 - **Chip pins** (`chips/logic.yaml`) are read from the [KiCad symbol library](https://gitlab.com/kicad/libraries/kicad-symbols), CC BY-SA 4.0, and stay under that licence. `chips/custom.yaml` names its sources per chip; the Super DMAC's pins are from [ReSDMAC](https://github.com/mbtaylor1982/ReSDMAC) (CC BY-SA 4.0). `chips/pals.yaml` has facts per pin, worked out from the equations in [Amiga-GALs](https://github.com/reinauer/Amiga-GALs); none of its files are here.
 - **Board data** keeps the licence of the source it comes from, listed per board above and in each `board.yaml`. The site and the offline file combine boards side by side. No board's data is relicensed.
+- **The pictures** in `docs/pictures/` show board data and keep its licence: the A4000 Rev B ones are GPL-3.0 (Acill, scratje), the A1200 Rev 2B one and the A500 Rev 8A on the start page are CC BY-SA 4.0 (Chris (Scrat), Amiga PCB Explorer). `tools/readme_shots.py` takes them again.
 - The site is free and non-commercial, as some of the sources require.
 
 Thanks to Acill, scratje, SukkoPera, rhaamo, John Hertell, Róbert Tihanyi and amigawiki.org for opening up their work.
