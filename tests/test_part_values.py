@@ -58,6 +58,22 @@ def test_board_unknown_pins_are_not_counted():
     e = pv.compare_board(t, 'U1', s, 'U1', power=set())
     assert (e['agree'], e['conflict'], e['compared']) == (0, [], 0)
 
+def test_a_resistor_numbered_the_other_way_round_there_must_reach_the_same_signal_at_its_far_end():
+    # A500 Rev 8A U5 pin 43 goes to R101 pin 2, on the A500+ remake to R101 pin 1; its far end is _DTACK on both.
+    t, s = pair([2], [2], [['R1', '', 0, [pad('2', 2), pad('1', 1)], []]], [['R1', '1K', 0, [pad('1', 2), pad('2', 1)], []]])
+    e = pv.compare_board(t, 'U1', s, 'U1', power=set()); assert (e['agree'], e['conflict']) == (1, [])
+    t, s = pair([2], [2], [['R1', '', 0, [pad('2', 2), pad('1', 3)], []]], [['R1', '1K', 0, [pad('1', 2), pad('2', 1)], []]])
+    assert pv.compare_board(t, 'U1', s, 'U1', power=set())['conflict'] == [['1', 'Net-(R1-1)', 'N$7']]
+
+def test_a_part_under_another_reference_must_reach_the_same_at_every_pin():
+    # The A500 Rev 8A's colour hybrid is HY1A, the A500+ remake's HY2.
+    a, b = ['HY1A', '', 0, [pad('1', 2), pad('2', 1)], []], ['HY2', 'X', 0, [pad('1', 2), pad('2', 1)], []]
+    t, s = pair([2], [2], [a], [b])
+    assert pv.compare_board(t, 'U1', s, 'U1', power=set())['conflict'] and pv.same_part(t, 'HY1A', s, 'HY2', set())
+    assert pv.compare_board(t, 'U1', s, 'U1', power=set(), renamed={'HY1A': 'HY2'})['conflict'] == []
+    b[3][1] = pad('2', 3); t, s = pair([2], [2], [a], [b])
+    assert not pv.same_part(t, 'HY1A', s, 'HY2', set())
+
 # ---- connectivity against the board's own schematic, on the pages given only
 def test_sheet_compares_names_on_the_given_pages_only():
     t = board([['U2', '', 0, [pad('1', 1), pad('2', 0), pad('3', 3), pad('4', 2), pad('5', -1)], []]], NETS_T)

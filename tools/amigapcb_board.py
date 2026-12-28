@@ -135,6 +135,33 @@ def trace_plane(L, px, holes):
         elif len(got) > 1 or keep[got[0]]: unsure.append(key)
     return dict(at=at, size=sizes, main=main, outside=outside, unsure=unsure)
 
+def _node_names(rows):
+    """{node: net name} on a board that copies its names down, or None where the nodes already carry one name each.
+
+    On the A500 Rev 8A every row with no name of its own shows the name of the row before it, whatever its node: U33 pin
+    15 is GROUND on node 2, and pin 16, on node 188 with E407 and C33, says GROUND too. 213 nodes carry several names that
+    way. The nodes themselves are sound (511 of its 525 joined copper regions hold one node, most of the others a jumper),
+    so the node says what is connected and a name belongs to one node only: the one with most rows that did not copy it. A node
+    left without a name is still a net, named by its first pin. A name with no clear owner is given to no node."""
+    named, nodes = collections.defaultdict(set), collections.defaultdict(set)
+    for r in rows:
+        n, nm = str(r.get('node') or '').strip(), str(r.get('netname') or '').strip()
+        if n not in ('', '0') and nm not in ('', '0'): named[n].add(nm); nodes[nm].add(n)
+    if not any(len(v) > 1 for v in [*named.values(), *nodes.values()]): return None
+    own = collections.defaultdict(collections.Counter); last = (None, None)
+    for r in rows:
+        n, nm = str(r.get('node') or '').strip(), str(r.get('netname') or '').strip()
+        if n not in ('', '0') and nm not in ('', '0') and not (nm == last[0] and n != last[1]): own[nm][n] += 1
+        last = (nm, n)
+    out, taken = {}, set()
+    for nm, c in own.items():
+        top = c.most_common(2)
+        if len(top) > 1 and top[0][1] == top[1][1]: continue
+        n = top[0][0]
+        if n in taken: out.pop(n, None); continue   # two names for one node: neither
+        out[n] = nm; taken.add(n)
+    return out
+
 def _read(parts_path, bid):
     """The board's layers, pins (lined up with the copper) and netlist nodes."""
     folder = os.path.dirname(parts_path)
@@ -167,11 +194,12 @@ def _read(parts_path, bid):
     named0 = [(a, b) for a, b in zip(rows, rows[1:]) if str(b.get('node') or '').strip() == '0' and str(b.get('netname') or '').strip() not in ('', '0')]
     copies = {id(b) for a, b in named0 if str(b.get('netname')).strip() == str(a.get('netname') or '').strip()}
     copied = copies if len(copies) > 0.8 * len(named0) else set()   # only where the board copies down its names (A500 Rev 8A: all 43)
+    owner = _node_names(rows) if copied else None   # there the copying does not stop at node 0
     for ref, c in comps.items():
         side = 1 if c.get('layer') == 'BOT' else 0
         for pn, p in (c.get('pins') or {}).items():
             x, y = pin_mm(p['x'], p['y'])
-            nm = '' if id(p) in copied else str(p.get('netname') or '').strip()   # '0' is the data's placeholder for no name (the A2386 has only that)
+            nm = '' if id(p) in copied else str(p.get('netname') or '').strip() if owner is None else owner.get(str(p.get('node') or '').strip(), '')   # '0' is the data's placeholder for no name (the A2386 has only that)
             pins.append((ref, str(pn), x, y, holes.near(x, y, 0.2) is not None, side, '' if nm == '0' else nm))
             node.append(str(p.get('node') or '').strip())
     on = sum(1 for _, _, x, y, t, s, _ in pins if pads_at['BOT' if s and not t else 'TOP'].near(x, y, 0.15))
@@ -317,8 +345,8 @@ def convert(parts_path, meta, px=0.03175, sheet=None, settle=False):
         if n_ in ('', '0'): continue
         if pins[i][6]: named[n_].add(pins[i][6])
         else: on_node[n_].append(i)
-    # a board where one node carries several names (A500 Rev 8A: GROUND, VCC and +12V on node 2011) has no netlist
-    # in its node numbers: nothing is filled from them
+    # a board where one node still carries several names has no netlist in its node numbers: nothing is filled from them
+    # (the A500 Rev 8A did until _node_names settled whose each name is)
     if any(len(v) > 1 for v in named.values()): on_node = {}
     by_node = 0
     for n_, ms in on_node.items():

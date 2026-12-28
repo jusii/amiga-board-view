@@ -11,6 +11,9 @@ Two more kinds of entry (24 December 2026, for chips the reader cannot settle):
 - `issues` (`issues: {issues: true, cite: ...}`): a part number suggested in a "Part number:" issue (tools/import_names.py).
   Where chips/ has that chip's pins, its supplies and pin order must fit the board; else the text says it is not checked.
 
+A board source may say `renamed: {HY1A: HY2}`: the same part under another reference there. Every pin of it must then reach
+the same on both boards, or the build stops.
+
 The file names its sources, then one entry per part:
 
     sources:
@@ -78,12 +81,24 @@ def _members(b):
 
 def _result(agree, signal, conflict): return {'agree': agree, 'signal': signal, 'conflict': conflict, 'compared': agree + len(conflict)}
 
-def compare_board(t, tref, s, sref, power):
+def compare_board(t, tref, s, sref, power, renamed=None):
     """The part's pins against the same part on another board: a pin agrees when its net has the same name there, or,
     where a name differs or a tool made it, when the two nets reach at least one other pin in common; it differs when
-    both reach other pins and none in common (or both are design names that differ and nothing else tells). A pin with
-    no known net on either side, or a tool-named net reaching nothing else, is not counted."""
+    both reach other pins and none in common, not even one resistor or capacitor numbered the other way round whose far end agrees (or both are design names that differ and nothing else tells). A pin with
+    no known net on either side, or a tool-named net reaching nothing else, is not counted. renamed: {part here: the same
+    part's reference there}, each proven by same_part first."""
     P = lambda b, r: next(p for p in b['parts'] if p[0] == r)
+    ends = [{p[0]: {x[0]: x[8] for x in p[3]} for p in b['parts'] if re.match(r'[RC]\d', p[0]) and len(p[3]) == 2} for b in (t, s)]
+    def turned(ma, mc):   # both reach one resistor or capacitor, numbered the other way round there: its far end must be the same signal too
+        for r, p in ma:
+            q = next((q for r_, q in mc if r_ == r), None)
+            if r not in ends[0] or r not in ends[1] or q in (None, p): continue
+            f, g = (next(n for k, n in e[r].items() if k != x) for e, x in ((ends[0], p), (ends[1], q)))
+            if f < 0 or g < 0: continue
+            fn, gn = t['nets'][f], s['nets'][g]
+            if (not GENERATED.match(fn) and not GENERATED.match(gn) and key(fn) == key(gn)) or \
+               {m for m in mt[f] & ms[g] if m[0] not in (r, tref, sref)}: return True
+        return False
     mt, ms = _members(t), _members(s); other = {x[0]: x for x in P(s, sref)[3]}
     pw = {key(n) for n in power}; agree = signal = 0; bad = []
     for x in P(t, tref)[3]:
@@ -91,8 +106,8 @@ def compare_board(t, tref, s, sref, power):
         if not y or x[8] < 0 or y[8] < 0: continue
         a, c = t['nets'][x[8]], s['nets'][y[8]]
         named = not GENERATED.match(a) and not GENERATED.match(c)
-        ma, mc = mt[x[8]] - {(tref, x[0])}, ms[y[8]] - {(sref, y[0])}
-        if (named and key(a) == key(c)) or (ma & mc):
+        ma, mc = {((renamed or {}).get(r, r), p) for r, p in mt[x[8]] - {(tref, x[0])}}, ms[y[8]] - {(sref, y[0])}
+        if (named and key(a) == key(c)) or (ma & mc) or (not named and turned(ma, mc)):
             agree += 1; signal += key(a) not in pw and key(c) not in pw
         elif (ma and mc) or named: bad.append([x[0], a, c])
     return _result(agree, signal, bad)
@@ -124,6 +139,14 @@ def compare_read(t, ref, pins, power):
         if n >= 0 and ((m[1], m[2]) in M[n] if m else key(name) == key(said)): agree += 1; signal += key(name) not in pw
         else: bad.append([pin, name, said])
     return _result(agree, signal, bad)
+
+def same_part(t, tref, s, sref, power):
+    """Is a part with another reference on the other board the same one? Every pin must reach the same there, and neither
+    reference may be on both boards."""
+    a, c = ({p[0]: p for p in b['parts']} for b in (t, s))
+    if tref not in a or sref not in c or tref in c or sref in a or len(a[tref][3]) != len(c[sref][3]): return False
+    r = compare_board(t, tref, s, sref, power)
+    return not r['conflict'] and r['agree'] == len(a[tref][3])
 
 def _lines(page, first):
     for w in page['words']:
@@ -179,6 +202,9 @@ def check(y, board, man, boards, sheet, words, rel, alias=None):
         if ('set' in s) == ('board' in s): fail(f'source "{n}" needs a schematic set or a board')
         if 'set' in s and s['set'] != own: fail(f"source \"{n}\": {s['set']} is not this board's schematic ({own})")
         if 'board' in s and s['board'] not in boards: fail(f"source \"{n}\": no board {s['board']}")
+        for here, there in (s.get('renamed') or {}).items():
+            if 'board' not in s or not same_part(board, here, boards[s['board']], there, set(man.get('power_nets') or []) | {'GND', 'GROUND'}):
+                fail(f'source "{n}": {here} is not shown to be {there} there: every pin must reach the same')
     parts = {p[0]: p for p in board['parts']}
     power = set(man.get('power_nets') or []) | {'GND', 'GROUND'}
     out = []; fit = None
@@ -229,7 +255,7 @@ def check(y, board, man, boards, sheet, words, rel, alias=None):
             if ref not in sp: bad(f"{s['board']} has no {ref}")
             if sp[ref][1] != val: bad(f"{s['board']} {ref} is \"{sp[ref][1]}\", not \"{val}\"")
             said = [f"{s['cite']}: {s['board']} {ref}"]
-            res, what, other = compare_board(board, ref, sb, ref, power), f"{s['board']} {ref}", s['board']
+            res, what, other = compare_board(board, ref, sb, ref, power, s.get('renamed')), f"{s['board']} {ref}", s['board']
             pkg = e.get('package') or f"{s['board']} {ref}"
         mine = leads(parts[ref])
         if pkg:

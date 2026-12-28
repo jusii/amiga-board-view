@@ -200,6 +200,25 @@ def test_a_name_copied_down_from_the_row_above_onto_a_node_zero_pin_is_not_used(
     n = nets(amigapcb_board.convert(board(tmp_path, parts, [], [flash(*p) for p in PINS[:4]]), META))
     assert n['U1', '2'] is None and n['U2', '2'] is None and n['U1', '1'] == 'A' and n['U2', '1'] == 'GND'
 
+def test_names_copied_down_onto_other_nodes_are_not_connections(tmp_path):
+    # A500 Rev 8A U33: pin 15 is GROUND on node 2; pin 16 says GROUND too but is on node 188, with C33 and E407 (its
+    # supply behind a bead). The name was copied from the row above. The node says what is joined, and the copper agrees.
+    parts = {'U1': ('TOP', {'1': (1, 1, 'GND', '2'), '2': (1, 2, 'GND', '188')}), 'U2': ('TOP', {'1': (2, 1, 'GND', '2'), '2': (2, 2, 'GND', '188')}),
+             'U3': ('TOP', {'1': (3, 1, 'A', '9'), '2': (3, 2, 'A', '0')}), 'U4': ('TOP', {'1': (1.5, 1, 'GND', '2')})}
+    d = amigapcb_board.convert(board(tmp_path, parts, [WIRES[2]], [flash(x, y) for x in (1, 2, 3) for y in (1, 2)] + [flash(1.5, 1)]), META)
+    n = nets(d)
+    assert n['U1', '1'] == n['U2', '1'] == n['U4', '1'] == 'GND' and n['U3', '1'] == 'A' and n['U3', '2'] is None
+    assert n['U1', '2'] == n['U2', '2'] == 'Net-(U1-2)' and not d.get('disputed')
+
+def test_the_a500_rev_8a_pins_that_said_ground():
+    # The three pins chips.py refused as outputs or a supply on ground, joined as the A500+ remake's own netlist joins them.
+    bj = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'build', 'boards.json')
+    if not os.path.exists(bj): pytest.skip('run tools/convert.py first')
+    b = next(b for b in json.load(open(bj)) if b['id'] == 'a500-r8a'); on = lambda r, p: next(a[8] for q in b['parts'] if q[0] == r for a in q[3] if a[0] == p)
+    for one, other in ((('U33', '16'), ('E407', '1')), (('U38', '8'), ('E532', '1')), (('U32', '11'), ('P9', '36'))):
+        assert on(*one) == on(*other) >= 0 and b['nets'][on(*one)] != 'GROUND'
+    assert b['nets'][on('U33', '8')] == b['nets'][on('U38', '7')] == 'GROUND'
+
 def test_a_disputed_pin_records_what_the_netlist_and_the_copper_each_say(tmp_path):
     # A500 Rev 8A R503 pin 2 showed "no known connection" where copper plainly reaches it: the netlist and the copper
     # disagree. Both are kept, so the viewer can say so instead of claiming nothing is known.

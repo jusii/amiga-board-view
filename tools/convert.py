@@ -101,6 +101,7 @@ def convert(path,meta,fix=None,values=None):
             a=kid(p,'at'); dx,dy=rot(float(a[1]),float(a[2]),A); pa=float(a[3]) if len(a)>3 else 0
             w,h=map(float,kid(p,'size')[1:3]); ls=kid(p,'layers')[1:]; typ=p[2]; shp=p[3]
             if typ=='np_thru_hole': continue
+            if not any(l.endswith('.Cu') for l in ls): st['no_copper']+=1; continue   # a mask or paste opening, no contact (A500+ P1 "pin 87")
             th=typ=='thru_hole'; L=2 if th else (1 if 'B.Cu' in ls else 0)
             if fix and not th:
                 r=fix.get((ref,p[1]))
