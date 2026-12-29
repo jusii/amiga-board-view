@@ -42,11 +42,12 @@ def _load(folder, name):
     return d['data']
 
 def _legs(js):
-    """The film corner marks on a layer: {corner point: [path, ...]}. A mark is an L of two thin (at most 1.6 px)
-    single-segment legs, each exactly 20 px (0.1 inch) long, one level and one upright, meeting at their ends."""
+    """The film corner marks on a layer: {corner point: [path, ...]}. A mark is an L of two thin (at most 2 px)
+    single-segment legs, each exactly 20 px (0.1 inch) long, one level and one upright, meeting at their ends. The
+    boards draw them 1, 1.6 or 2 px wide (2 px on the A1200 Rev 1D.1 and the A4000 Rev B)."""
     ends = collections.defaultdict(list)
     for p in js.get('paths', []):
-        if len(p['points']) != 1 or not p['ap_w'] or p['ap_w'] > 1.6: continue
+        if len(p['points']) != 1 or not p['ap_w'] or p['ap_w'] > 2: continue
         a = (round(p['start']['x'], 2), round(p['start']['y'], 2)); b = (round(p['points'][0]['x'], 2), round(p['points'][0]['y'], 2))
         if (a[0] != b[0]) == (a[1] != b[1]) or abs(math.dist(a, b) - 20) > 0.05: continue
         ends[a].append((p, a[1] == b[1])); ends[b].append((p, a[1] == b[1]))
@@ -170,7 +171,9 @@ def _read(parts_path, bid):
     js = {name: _load(os.path.join(folder, 'layers'), name + '.json')['layer'] for name in [*SIGNAL, *PLANES, 'DRL', 'SST', 'SSB'] if name in have}
     # Film corner marks are drawn at the same places on both outer layers (and the inner ones): an L found at the same
     # corner on TOP and BOT is a mark, not copper, and is left out of the signal layers. On the A600 Rev 2A two lay
-    # across edge-connector fingers and joined GROUND, VCC, +12V and -12V (21 December 2026). An L on one side only is
+    # across edge-connector fingers and joined GROUND, VCC, +12V and -12V (21 December 2026); on the A1200 Rev 1D.1 the
+    # four at the key notch of P1 lay across the fingers beside it and joined D_20 to D_22, D_21 to D_23, D_25 to
+    # GROUND and D_24 to VCC (28 December 2026). An L on one side only is
     # kept as copper. On the planes a mark is drawn as a gap and kept: a gap can only split copper, never join it.
     marks = set(_legs(js['TOP'])) & set(_legs(js['BOT'])) if 'TOP' in js and 'BOT' in js else set()
     layers, flashes = {}, {}
@@ -202,11 +205,22 @@ def _read(parts_path, bid):
             nm = '' if id(p) in copied else str(p.get('netname') or '').strip() if owner is None else owner.get(str(p.get('node') or '').strip(), '')   # '0' is the data's placeholder for no name (the A2386 has only that)
             pins.append((ref, str(pn), x, y, holes.near(x, y, 0.2) is not None, side, '' if nm == '0' else nm))
             node.append(str(p.get('node') or '').strip())
+    # Card-edge connectors (the A600's P9, the A1200 Rev 1D.1's and CD32's P1): the parts list puts two pins at every
+    # place, one for each face of the board edge, and says for neither which face it is on. Such a part is every pin
+    # of it sharing its place with exactly one other, none on a hole, four places or more. The faces are told in
+    # convert(), from the copper.
+    edge = {}   # ref -> [(i, j)]: the two pins at each place, in pin order
+    spots = collections.defaultdict(lambda: collections.defaultdict(list))
+    for i, (ref, _, x, y, t, _, _) in enumerate(pins): spots[ref][(round(x, 4), round(y, 4))].append(i)
+    num = lambda i: (0, int(pins[i][1])) if pins[i][1].isdigit() else (1, i)
+    for ref, at in spots.items():
+        if len(at) >= 4 and all(len(v) == 2 for v in at.values()) and not any(pins[i][4] for v in at.values() for i in v):
+            edge[ref] = [tuple(sorted(v, key=num)) for v in at.values()]
     on = sum(1 for _, _, x, y, t, s, _ in pins if pads_at['BOT' if s and not t else 'TOP'].near(x, y, 0.15))
     if on < 0.85 * len(pins):
         raise BoardError(f'only {on} of {len(pins)} pins lie on a pad in the copper: the parts and layers do not line up')
     print(bid, f'pins lined up with the copper at ({ox:.2f}, {oy:.2f}) mm: {on} of {len(pins)} on a flashed pad')
-    return comps, layers, flashes, pins, node, holes, pads_at, on
+    return comps, layers, flashes, pins, node, holes, pads_at, on, edge
 
 def _holes(pins, flashes):
     """The drilled holes the planes can reach: through-hole pins ('pin', i) and the vias no pin uses ('via', i), as
@@ -230,7 +244,7 @@ def plane_check(parts_path, px=0.03175):
     region carrying it], 'missed': {name: {reason: count}}, 'same_art': bool}}. Pins are 'REF.PIN'; '' is no name.
     The missed counts are for the through-hole pins carrying the main region's most common name that the tracing does
     not join to it: 'clearance' (the hole lies in one), 'edge' (partly in one), 'island' (in another region)."""
-    comps, layers, flashes, pins, node, holes, pads_at, on = _read(parts_path, os.path.basename(os.path.dirname(parts_path)))
+    comps, layers, flashes, pins, node, holes, pads_at, on, _ = _read(parts_path, os.path.basename(os.path.dirname(parts_path)))
     hl = _holes(pins, flashes)[0]
     same = all(n in layers for n in PLANES) and _art(layers['VCC']) == _art(layers['GND'])
     out = {}
@@ -252,14 +266,18 @@ def convert(parts_path, meta, px=0.03175, sheet=None, settle=False):
     settle=True a disputed pin takes the net the schematic confirms as the only one on its copper (rule (c), see sheet_net below)."""
     import numpy as np, scipy.ndimage as nd
     folder = os.path.dirname(parts_path)
-    comps, layers, flashes, pins, node, holes, pads_at, on = _read(parts_path, meta['id'])
+    comps, layers, flashes, pins, node, holes, pads_at, on, edge = _read(parts_path, meta['id'])
     # The area to draw: every layer's artwork, plus a margin.
     bx = [L.box() for n, L in layers.items() if n in SIGNAL and L.box()]
     box = (min(b[0] for b in bx) - 1, min(b[1] for b in bx) - 1, max(b[2] for b in bx) + 1, max(b[3] for b in bx) + 1)
     tpins = _Grid([(x, y, i) for i, (_, _, x, y, t, _, _) in enumerate(pins) if t])
     vias = [(x, y, w) for _, x, y, w, _, _ in flashes.get('DRL', []) if tpins.near(x, y, 0.2) is None]   # holes no pin uses
     want = collections.defaultdict(list)   # layer index -> [(key, x, y)]
+    paired = {i for ps in edge.values() for pr in ps for i in pr}
     for i, (_, _, x, y, t, s, _) in enumerate(pins):
+        if i in paired:   # a card-edge pin: the copper under it on each face, kept apart until its face is told
+            for li in (0, 1): want[li].append((('face', i, li), x, y))
+            continue
         for li in (range(len(SIGNAL)) if t else (s,)): want[li].append((('pin', i), x, y))
     for i, (x, y, _) in enumerate(vias):
         for li in range(len(SIGNAL)): want[li].append((('via', i), x, y))
@@ -300,6 +318,29 @@ def convert(parts_path, meta, px=0.03175, sheet=None, settle=False):
     def root(key):
         rs = region_of.get(key)
         return uf.find(rs[0]) if rs else None
+    # Card-edge parts: the two pins at a place are on opposite faces, and the netlist says which way round: by a pin's
+    # name, or where the board has no names (the A2386SX) by its node number. One way is taken only where at least
+    # eight of the part's pins find their own name or node on the copper of that face and not on the other face's, and
+    # no pin of the part says the same for the other way. A pin then takes the copper of its face alone. Where the
+    # netlist does not say, neither pin of a place takes any copper, as either could be on either face.
+    faces = {}   # ref -> 0 (the first pin of each place on top, the second on the bottom), 1 (the other way) or None
+    if edge:
+        mark = lambda i: pins[i][6] if netlist else ('node', node[i]) if node[i] not in ('', '0') else None
+        named = collections.defaultdict(set)   # a region's names (or nodes), from the pins that are not card-edge pins
+        for i in range(len(pins)):
+            if i not in paired and mark(i) and root(('pin', i)) is not None: named[root(('pin', i))].add(mark(i))
+        has = lambda i, li: mark(i) in named.get(root(('face', i, li)), ())
+        for ref, prs in edge.items():
+            score = [0, 0]   # pins that find their name only this way
+            for a, b in prs:
+                for way, (i, li) in ((0, (a, 0)), (0, (b, 1)), (1, (a, 1)), (1, (b, 0))):
+                    if mark(i) and has(i, li) and not has(i, 1 - li): score[way] += 1
+            faces[ref] = 0 if score[0] >= 8 and not score[1] else 1 if score[1] >= 8 and not score[0] else None
+            for a, b in prs:
+                for i, li in (((a, 0), (b, 1)) if faces[ref] == 0 else ((a, 1), (b, 0)) if faces[ref] == 1 else ()):
+                    if ('face', i, li) in region_of: region_of[('pin', i)] = region_of[('face', i, li)]
+                    pins[i] = pins[i][:5] + (li,) + pins[i][6:]
+        for k in [k for k in region_of if k[0] == 'face']: del region_of[k]
     # Names per joined region, from the netlist.
     members = collections.defaultdict(list)
     for i, p in enumerate(pins):
@@ -516,6 +557,7 @@ def convert(parts_path, meta, px=0.03175, sheet=None, settle=False):
           f'{len(off_board)} parts and {len(stray)} pins off the board left out {stray[:8]}; {conflicts} copper regions whose pins carry different netlist names; {contradicted} pins whose netlist name the copper contradicts '
           f'(shown as unknown); {from_copper} pins the netlist names nothing, named by their copper; '
           f'{by_node} pins connected by an unnamed netlist node'
+          + ''.join(f'; card-edge {ref}: ' + ('the faces of its pins not told by the netlist, no copper taken' if w is None else f'pin {pins[edge[ref][0][w]][1]} and its like on top, pin {pins[edge[ref][0][1 - w]][1]} and its like on the bottom') for ref, w in sorted(faces.items()))
           + (f'; {shorted} copper regions joining both planes, left without a net' if shorted else '')
           + (f'; {len(from_sheet)} disputed pins settled where the schematic confirms only their name on the copper' if sheet else ''))
     return d
