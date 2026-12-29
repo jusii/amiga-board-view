@@ -7,8 +7,8 @@
 # two bounding parts cannot be told: candidates listed), disagree (readings differ: all listed, nothing suggested).
 # A signal on two or more nets (split by a series part) is named per net "[signal] ([from] - [to])", the parts bounding
 # that net: the series part shared with the other nets of that signal, and the chip or connector at the other end.
-# Readings: 15 agreed, 1 needs ends, 0 disagree; 309 tool-named nets have no reading.
-# Check of the sheet against this board: its readings agree with the board's own named nets at 431 of 440 pins.
+# Readings: 18 agreed, 3 needs ends, 0 disagree; 303 tool-named nets have no reading.
+# Check of the sheet against this board: its readings agree with the board's own named nets at 431 of 432 pins.
 Net-(C629-1):
   status: agreed
   signal: _PWR_BAD
@@ -82,6 +82,48 @@ Net-(E114C-1):
     y: 614.74
   split_with:
   - _OEB
+Net-(E321R-1):
+  status: needs ends
+  signal: LEFT
+  suggest: LEFT (?)
+  pages:
+  - 6
+  evidence:
+  - pin: R324.2
+    name: LEFT
+    page: 6
+    x: 986.0
+    y: 685.66
+  - pin: R325.1
+    name: LEFT
+    page: 6
+    x: 995.46
+    y: 695.12
+  split_with:
+  - LEFT
+  candidates:
+  - P1
+Net-(E331R-1):
+  status: needs ends
+  signal: RIGHT
+  suggest: RIGHT (?)
+  pages:
+  - 6
+  evidence:
+  - pin: R334.2
+    name: RIGHT
+    page: 6
+    x: 986.0
+    y: 520.18
+  - pin: R335.1
+    name: RIGHT
+    page: 6
+    x: 995.46
+    y: 529.64
+  split_with:
+  - RIGHT
+  candidates:
+  - P1
 Net-(E376C-1):
   status: agreed
   signal: SCLK
@@ -96,6 +138,18 @@ Net-(E376C-1):
     y: 170.3
   split_with:
   - SCLK
+Net-(R101-1):
+  status: agreed
+  signal: _BEER
+  suggest: _BEER
+  pages:
+  - 3
+  evidence:
+  - pin: U1.19
+    name: _BEER
+    page: 3
+    x: 295.7
+    y: 364.15
 Net-(R102-1):
   status: agreed
   signal: _CDIS
@@ -171,6 +225,23 @@ Net-(R164-2):
     y: 562.74
   split_with:
   - _LDS
+Net-(R511E-2):
+  status: agreed
+  signal: _XTXD
+  suggest: _XTXD
+  pages:
+  - 8
+  evidence:
+  - pin: R511E.2
+    name: _XTXD
+    page: 8
+    x: 711.77
+    y: 496.54
+  - pin: U28.10
+    name: _XTXD
+    page: 8
+    x: 759.05
+    y: 529.64
 Net-(R592-1):
   status: agreed
   signal: _WIDE
@@ -237,3 +308,15 @@ Net-(U1-2):
     page: 3
     x: 295.7
     y: 222.31
+Net-(U1-9):
+  status: agreed
+  signal: _RMC
+  suggest: _RMC
+  pages:
+  - 3
+  evidence:
+  - pin: U1.9
+    name: _RMC
+    page: 3
+    x: 295.7
+    y: 397.25

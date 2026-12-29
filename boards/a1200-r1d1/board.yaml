@@ -11,9 +11,9 @@ sources:
     url: https://github.com/stefanskotte/amigapcb-data
     commit: c1e6d800eb0974feca70a45a721eebae184ade7b
     licence: CC BY-SA 4.0
-note: 'Chris''s notes: Common production revision, has half-length clockport header. Mouse port connected via ribbon cable. Converted from Chris''s Amiga PCB Explorer data: parts and netlist from his parts list, connections from his copper artwork. Where the netlist and the copper disagree, the pin is shown as unknown (98 of 3265 pins); 881 pins the netlist leaves unnamed take the name of their copper. The power and ground planes are not traced, so plane pins keep their netlist names. There is no board outline in the data: the edge drawn is a rectangle around the pads.'
+note: 'Chris''s notes: Common production revision, has half-length clockport header. Mouse port connected via ribbon cable. Converted from Chris''s Amiga PCB Explorer data: parts and netlist from his parts list, connections from his copper artwork. Where the netlist and the copper disagree, the pin is shown as unknown (none of the 3265 pins now); 924 pins the netlist leaves unnamed take the name of their copper. The expansion edge connector P1 has two pins at every place, one for each face of the board edge, and the data does not say which is on which face: the netlist names show pin 1 and the other odd pins on the bottom face and the even pins on top, and each pin takes the copper of its own face. The power and ground planes are not traced, so plane pins keep their netlist names. There is no board outline in the data: the edge drawn is a rectangle around the pads.'
 power_nets: ['GROUND', 'VCC', '+12V', '-12V', '+AV', '-AV', 'AUDIO']   # AUDIO is Paula's analogue ground, tied to ground by a bead
-known_track_mismatches: 154   # track ends on pins shown as unknown, where the netlist and the copper disagree
+known_track_mismatches: 0   # track ends on pins shown as unknown, where the netlist and the copper disagree
 schematic: {set: A1200_R1, same_revision: false, note: 'This schematic is the A1200 Rev 1; this board is the Rev 1D.1.'}
 models: a1200
 # the owner, 21 December 2026: "the CN15 on amiga 1200 and A600 are a pcmcia card adapter" (68 pins in four lines of 17)

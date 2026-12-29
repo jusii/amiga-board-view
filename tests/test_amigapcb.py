@@ -411,6 +411,14 @@ def test_a_corner_mark_drawn_on_both_sides_is_not_copper(tmp_path):
     n = nets(d)
     assert n['R2', '1'] == 'X' and n['R2', '2'] == 'Y' and not [x for x in d.get('disputed', []) if x[0] == 'R2']
 
+def test_a_corner_mark_two_pixels_wide_is_not_copper_either(tmp_path):   # the A1200 Rev 1D.1 and A4000 Rev B draw them so
+    d = amigapcb_board.convert(board(tmp_path, {**PARTS, **SHORT}, WIRES + corner(2), [flash(*p) for p in PINS + [(5, 1), (5.1, 1)]], bot_paths=corner(2)), META)
+    assert nets(d)['R2', '1'] == 'X' and nets(d)['R2', '2'] == 'Y'
+
+def test_a_wider_l_on_both_sides_is_copper(tmp_path):
+    d = amigapcb_board.convert(board(tmp_path, {**PARTS, **SHORT}, WIRES + corner(3), [flash(*p) for p in PINS + [(5, 1), (5.1, 1)]], bot_paths=corner(3)), META)
+    assert nets(d)['R2', '1'] is None
+
 def test_the_same_l_on_one_side_only_is_copper(tmp_path):
     d = amigapcb_board.convert(board(tmp_path, {**PARTS, **SHORT}, WIRES + corner(), [flash(*p) for p in PINS + [(5, 1), (5.1, 1)]]), META)
     assert nets(d)['R2', '1'] is None   # X and Y on one copper: the netlist and the copper disagree
@@ -482,3 +490,53 @@ def test_with_a_netlist_the_planes_change_nothing(tmp_path):
     vcc = ([BORDER], [clear(1, 2), clear(2, 2), clear(3, 1), clear(3, 2)])
     with_plane = amigapcb_board.convert(plane_board(tmp_path, vcc, parts=parts), META)
     assert nets(with_plane)['U1', '1'] == 'A' and 'VCC' not in with_plane['nets']
+
+# Card-edge connectors: two pins at every place, one for each face of the board edge.
+def edge_board(tmp_path, places=8, top='T', bot='B', swap=(), names=True, unnamed=()):
+    """P1 has pins 2k-1 and 2k at place k. The top copper under place k runs to U1 pin k (named T<k>), the bottom copper
+    to the through-hole U2 pin k (named B<k>). Pin 2k-1 is named <bot><k> and pin 2k <top><k>, the other way at the
+    places in swap; with names=False every name is empty and the node numbers say the same."""
+    ks = range(1, places + 1); nm = lambda s, k: f'{s}{k}' if names else ''
+    node = lambda s, k: str((100 if s == 'T' else 200) + k)
+    p1 = {}
+    for k in ks:
+        a, b = (top, bot) if k in swap else (bot, top)
+        for pin, s in ((2 * k - 1, a), (2 * k, b)):
+            p1[str(pin)] = (k, 1, '' if pin in unnamed else nm(s, k), '0' if pin in unnamed else node(s, k))
+    parts = {'P1': (None, p1),
+             'U1': ('TOP', {str(k): (k, 2, nm('T', k), node('T', k)) for k in ks}),
+             'U2': ('TOP', {str(k): (k, 3, nm('B', k), node('B', k)) for k in ks})}
+    return board(tmp_path, parts, [trace((k, 1), (k, 2)) for k in ks], [flash(k, y) for k in ks for y in (1, 2, 3)],
+                 holes=[(k, 3) for k in ks], bot_paths=[trace((k, 1), (k, 3)) for k in ks])
+
+def test_the_two_pins_at_a_card_edge_place_take_the_copper_of_their_own_face(tmp_path):
+    d = amigapcb_board.convert(edge_board(tmp_path), META); n = nets(d)
+    assert all(n['P1', str(2 * k)] == f'T{k}' and n['P1', str(2 * k - 1)] == f'B{k}' for k in range(1, 9))
+    assert 'disputed' not in d
+    p1 = next(p for p in d['parts'] if p[0] == 'P1')
+    assert {a[0]: a[7] for a in p1[3]} == {str(i): i % 2 for i in range(1, 17)}   # odd pins on the bottom, even on top
+
+def test_the_netlist_names_say_which_pin_is_on_which_face(tmp_path):
+    d = amigapcb_board.convert(edge_board(tmp_path, top='B', bot='T'), META); n = nets(d)
+    assert all(n['P1', str(2 * k - 1)] == f'T{k}' and n['P1', str(2 * k)] == f'B{k}' for k in range(1, 9))
+    p1 = next(p for p in d['parts'] if p[0] == 'P1')
+    assert {a[0]: a[7] for a in p1[3]} == {str(i): 1 - i % 2 for i in range(1, 17)}
+
+def test_one_card_edge_place_saying_the_other_way_leaves_the_faces_untold(tmp_path):
+    # Place 3 has its two names the other way round: no way is free of contradiction, so no pin of P1 takes copper.
+    # A named pin keeps its netlist name; the pin the netlist names nothing stays unknown.
+    n = nets(amigapcb_board.convert(edge_board(tmp_path, swap={3}, unnamed={1}), META))
+    assert n['P1', '1'] is None and n['P1', '2'] == 'T1' and n['P1', '5'] == 'T3'
+
+def test_too_few_card_edge_pins_bearing_it_out_leaves_the_faces_untold(tmp_path):
+    n = nets(amigapcb_board.convert(edge_board(tmp_path, places=4, unnamed={1, 2}), META))   # six pins say so: under eight
+    assert n['P1', '1'] is None and n['P1', '2'] is None
+
+def test_an_unnamed_card_edge_pin_takes_the_name_of_its_own_face(tmp_path):
+    n = nets(amigapcb_board.convert(edge_board(tmp_path, unnamed={1, 2}), META))
+    assert n['P1', '1'] == 'B1' and n['P1', '2'] == 'T1'
+
+def test_without_names_the_node_numbers_say_which_face(tmp_path):
+    n = nets(amigapcb_board.convert(edge_board(tmp_path, names=False), META))
+    assert all(n['P1', str(2 * k)] == n['U1', str(k)] and n['P1', str(2 * k - 1)] == n['U2', str(k)] for k in range(1, 9))
+    assert n['P1', '1'] != n['P1', '2'] and n['P1', '1'] is not None
