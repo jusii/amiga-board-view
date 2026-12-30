@@ -5,7 +5,8 @@ look at on the schematic. The copper is the reader's own (amigapcb_board.convert
 
   pad      a pin that lies on no pad (a part with eight or more is one line; a one-pin mark with no name is none)
   shorted  a two-pin part with both pins on one net
-  swapped  two pins of a part, each on copper that carries the other's name and not its own
+  swapped  two pins of a part, each on copper that carries the other's name and not its own, where the reader did
+           not exchange them itself (a pin that could pair with two others)
   alone    a named pin whose copper joins other pins, none of its name, though the name has pins elsewhere
            (three or more; not a pin of a swapped pair; not a supply pin whose copper reaches that supply's plane)
 

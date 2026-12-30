@@ -39,10 +39,15 @@ def test_a_two_pin_part_with_both_pins_on_one_net(tmp_path):
     parts = dict(GOOD, R1=('TOP', {'1': (1, 3, ''), '2': (3, 3, '')}))   # one track from pin to pin
     assert rows(tmp_path, parts, ROWS + [trace((1, 3), (3, 3))]) == [('shorted', 'R1', 'Net-(R1-1)', 'pins 1 and 2')]
 
-def test_two_pins_whose_names_are_exchanged_against_the_copper(tmp_path):
-    parts = dict(GOOD, C1=('TOP', {'1': (4, 1, 'B'), '2': (4, 2, 'A')}))   # pin 1 is on A's copper, pin 2 on B's
-    r = rows(tmp_path, parts, ROWS + [trace((3, 1), (4, 1)), trace((3, 2), (4, 2))])
-    assert [(c, w, n) for c, w, n, _ in r] == [('swapped', 'C1.1 / C1.2', 'B / A')]   # and not listed as alone too
+def test_exchanged_names_the_reader_left_alone_are_listed(tmp_path):
+    # C1 pins 2 and 3 are both named A, each on a copper of B's, pin 1 named B on A's: the reader cannot tell the pair
+    more = dict(W1=('TOP', {'1': (1, 3, 'B')}), W2=('TOP', {'1': (2, 3, 'B')}))
+    parts = dict(GOOD, C1=('TOP', {'1': (4, 1, 'B'), '2': (4, 2, 'A'), '3': (4, 3, 'A')}), **more)
+    wires = ROWS + [trace((3, 1), (4, 1)), trace((3, 2), (4, 2)), trace((1, 3), (2, 3)), trace((2, 3), (4, 3))]
+    r = rows(tmp_path, parts, wires)
+    assert [(c, w, n) for c, w, n, _ in r] == [('swapped', 'C1.1 / C1.2', 'B / A'), ('swapped', 'C1.1 / C1.3', 'B / A')]
+    parts = dict(GOOD, C1=('TOP', {'1': (4, 1, 'B'), '2': (4, 2, 'A')}))   # one pair: the reader puts it right itself
+    assert rows(tmp_path / 'b', parts, ROWS + [trace((3, 1), (4, 1)), trace((3, 2), (4, 2))]) == []
 
 def test_a_named_pin_with_none_of_its_name_on_its_copper(tmp_path):
     parts = dict(GOOD, R1=('TOP', {'1': (4, 1, 'B'), '2': (4, 3, '')}))   # R1.1 is named B, on A's copper

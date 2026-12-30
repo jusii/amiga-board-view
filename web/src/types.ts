@@ -44,6 +44,8 @@ export interface BoardData {
   /** Pins a wrong netlist name was taken off, where the copper bears that out: [ref, pin, the name, where the right
    *  connection is drawn]. boards/<id>/corrections.yaml; the pin shows what its copper connects it to. Chris's boards. */
   corrected?: [string, string, string, string][]
+  /** pins of a part whose netlist names were exchanged against the copper, and are shown put right: [ref, pin, pin] */
+  swapped?: [string, string, string][]
   /** The board's linked schematic is of its own revision, so a sheet name is the design, not a suggestion. */
   sheet_same_revision?: boolean
   /** 'file-order': the source has no pin numbers, so pads are numbered in the order its file lists them (Sprint-Layout). */

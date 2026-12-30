@@ -614,3 +614,30 @@ def test_pads_that_another_part_stands_on_are_not_taken(tmp_path):
 
 def test_a_one_pin_mark_is_not_moved_across(tmp_path):
     assert 'other_side' not in two_sided(tmp_path, {'F1': ('TOP', {'1': (1.5, 3, '')})}, [(1.5, 3)])
+
+# Two pins of a part whose netlist names are exchanged against the copper.
+def turned(tmp_path, c1, wires=WIRES, more=()):
+    parts = dict(PARTS, R1=('TOP', c1))
+    return amigapcb_board.convert(board(tmp_path, parts, wires, [flash(*p) for p in [*PINS, *more]]), META)
+
+def test_two_pins_on_each_others_copper_exchange_their_names(tmp_path):
+    # R1 pin 1 is named B and lies on A's copper, pin 2 is named A and lies on B's: as the data has it both are disputed
+    d = turned(tmp_path, {'1': (3, 1, 'B'), '2': (3, 2, 'A')})
+    assert nets(d)['R1', '1'] == 'A' and nets(d)['R1', '2'] == 'B' and d['swapped'] == [['R1', '1', '2']] and 'disputed' not in d
+
+def test_one_side_alone_exchanges_nothing(tmp_path):
+    # pin 2 lies on no other pin's copper: only pin 1 speaks, so nothing is exchanged and pin 1 stays unknown
+    d = turned(tmp_path, {'1': (3, 1, 'B'), '2': (3, 2, 'A')}, WIRES[:3])
+    assert 'swapped' not in d and nets(d)['R1', '1'] is None and nets(d)['R1', '2'] == 'A'
+
+def test_a_pin_that_could_pair_with_two_is_left_alone(tmp_path):
+    # pins 2 and 3 are both named A, each on a copper of B's: which of them pin 1 changed places with cannot be told
+    parts = dict(PARTS, R1=('TOP', {'1': (3, 1, 'B'), '2': (3, 2, 'A'), '3': (3, 3, 'A')}),
+                 W1=('TOP', {'1': (1, 3, 'B')}), W2=('TOP', {'1': (2, 3, 'B')}))
+    wires = WIRES + [trace((1, 3), (2, 3)), trace((2, 3), (3, 3))]
+    d = amigapcb_board.convert(board(tmp_path, parts, wires, [flash(*p) for p in [*PINS, (1, 3), (2, 3), (3, 3)]]), META)
+    assert 'swapped' not in d and nets(d)['R1', '1'] is None and nets(d)['R1', '2'] is None and nets(d)['R1', '3'] is None
+
+def test_the_same_name_on_both_pins_is_no_exchange(tmp_path):
+    d = turned(tmp_path, {'1': (3, 1, 'B'), '2': (3, 2, 'B')})
+    assert 'swapped' not in d and nets(d)['R1', '1'] is None and nets(d)['R1', '2'] == 'B'

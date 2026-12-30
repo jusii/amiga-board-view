@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanValue, generated, kindOf, openSignal, pairUnknown, valueText, NO_VALUE_WHY, disputeText, correctedText, sameNetPassive, sameNetText, revisionNote, sheetText, addedValue, valuesNote } from './panel'
+import { cleanValue, generated, kindOf, openSignal, pairUnknown, valueText, NO_VALUE_WHY, disputeText, correctedText, swappedText, sameNetPassive, sameNetText, revisionNote, sheetText, addedValue, valuesNote } from './panel'
 import type { BoardData, BoardMeta, Dispute } from './types'
 import { recolour, type Palette } from './theme'
 
@@ -120,6 +120,11 @@ describe('what the schematic says about a disputed pin', () => {
     const d = { corrected: [['U103', '8', 'GROUND', 'schematic A4000T Rev 4, page 2']] } as unknown as BoardData
     expect(correctedText(d, 'U103', '8')).toBe("The board's netlist names this pin GROUND. That name is wrong and is left out (schematic A4000T Rev 4, page 2): the copper joins it to no other GROUND pin. Shown is what the copper connects it to.")
     expect(correctedText(d, 'U103', '9')).toBeNull(); expect(correctedText({}, 'U103', '8')).toBeNull()
+  })
+  it('a pin whose name was exchanged with another pin of its part says with which', () => {
+    const d = { swapped: [['CN450', '6', '16']] } as unknown as BoardData
+    expect(swappedText(d, 'CN450', '16')).toBe("The board's data has this pin and pin 6 exchanged: each shows the name its copper carries.")
+    expect(swappedText(d, 'CN450', '6')).toContain('pin 16'); expect(swappedText(d, 'CN450', '8')).toBeNull(); expect(swappedText({}, 'CN450', '6')).toBeNull()
   })
 })
 

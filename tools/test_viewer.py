@@ -510,11 +510,12 @@ with sync_playwright() as p:
     g = open_page(b, '#board=a4000-r2&part=R55&pin=1'); o = g.inner_text('#out')
     check('a disputed pin says where its copper goes: the other pins of its name and the odd ones out',
           '5 other A_22 pins (CN651.89' in o and 'C200.2 (GROUND)' in o and 'They cannot all be right' in o)
-    # what the schematic says: A4000T C165A.2 is POWER_GOOD on the same-revision sheet, so designed so, but the copper
-    # goes to a ground pin; the sheet names no second pin on that copper POWER_GOOD, so it is not settled: it keeps the hint
+    # A4000T C165A: its two pins are exchanged against the copper in Chris's data (pin 2, POWER_GOOD, lies on ground
+    # copper and pin 1 the other way), so each shows its copper's name and says so. (Until 30 December 2026 pin 2 was
+    # disputed and showed the same-revision sheet's hint here; no same-revision board has a disputed pin now.)
     g = open_page(b, '#board=a4000t-r4&part=C165A&pin=2'); o = g.inner_text('#out')
-    check('a disputed pin says what the same-revision schematic has there, and is not settled by it',
-          'The schematic (page 4) has it on POWER_GOOD: designed so, but the copper here goes elsewhere.' in o and 'from the schematic' not in o)
+    check('a pin exchanged with another of its part says so, and shows its copper\'s name',
+          "The board's data has this pin and pin 1 exchanged" in o and 'GROUND' in o and 'They cannot all be right' not in o)
     g = open_page(b, '#board=a4000&part=U150&pin=999')
     check('an unknown pin is named, and the whole star is shown', 'Pin 999 not found on U150.' in g.inner_text('#out') and len(g.evaluate('window.__abv.star()')['dests']) == len(s0['dests']))
     cap = g.evaluate("""() => { const s = window.__abv.starAll(false), m = window.__abv.model(), P = new Set(m.data.power)
@@ -928,16 +929,17 @@ with sync_playwright() as p:
         check('DIR inside a chip symbol is only a possible match', dirm and not any(m['exact'] for m in dirm))
         check('...and the panel says possibly', 'possibly' in g2.inner_text('#out').lower())
         g2.close()
-        # a disputed pin's "page 4" opens the A4000T sheet at the pin, centred
-        g2 = open_page(b, '#board=a4000t-r4&part=C165A&pin=2'); g2.wait_for_selector('#out button.lnk:has-text("page 4")', timeout=30000)
-        g2.click('#out button.lnk:has-text("page 4")'); st2 = wait_drawn(g2); g2.wait_for_timeout(300); st2 = g2.evaluate(SCH)
+        # a disputed pin's "page 7" opens the sheet at the pin, centred (A4000 Rev 2 D307 pin 1 on the Rev B sheet; until
+        # 30 December 2026 this was the A4000T's C165A pin 2, which is no longer disputed)
+        g2 = open_page(b, '#board=a4000-r2&part=D307&pin=1'); g2.wait_for_selector('#out button.lnk:has-text("page 7")', timeout=30000)
+        g2.click('#out button.lnk:has-text("page 7")'); st2 = wait_drawn(g2); g2.wait_for_timeout(300); st2 = g2.evaluate(SCH)
         sp = st2['spot']
-        check(f'"page 4" opens the schematic at C165A pin 2 ({sp})', st2['open'] and st2['set'] == 'A4000T_R4' and st2['page'] == 3 and sp and sp['page'] == 3 and abs(sp['dx']) < 2 and abs(sp['dy']) < 2 and 'sheet=4' in g2.evaluate('location.hash'))
-        # ...and the spot is C165A's pin 2 on the sheet: the pin number "2" within 3 points, the reference within 20
-        near = g2.evaluate("""async ([x, y]) => { const s = await (await fetch('data/sch/A4000T_R4.json')).json()
+        check(f'"page 7" opens the schematic at D307 pin 1 ({sp})', st2['open'] and st2['set'] == 'A4000_Rb' and st2['page'] == 6 and sp and sp['page'] == 6 and abs(sp['dx']) < 2 and abs(sp['dy']) < 2 and 'sheet=7' in g2.evaluate('location.hash'))
+        # ...and the spot is D307's pin 1 on the sheet: the pin number "1" within 3 points, the reference within 20
+        near = g2.evaluate("""async ([x, y]) => { const s = await (await fetch('data/sch/A4000_Rb.json')).json()
           const d = w => Math.hypot(Math.max(w[1] - x, 0, x - w[3]), Math.max(w[2] - y, 0, y - w[4]))
-          const best = t => Math.min(...s.pages[3].words.filter(w => w[0] === t).map(d)); return [best('2'), best('C165A')] }""", [sp['x'], sp['y']]) if sp else None
-        check(f'...where the sheet has pin 2 of C165A ({near})', bool(near) and near[0] <= 3 and near[1] <= 20)
+          const best = t => Math.min(...s.pages[6].words.filter(w => w[0] === t).map(d)); return [best('1'), best('D307')] }""", [sp['x'], sp['y']]) if sp else None
+        check(f'...where the sheet has pin 1 of D307 ({near})', bool(near) and near[0] <= 3 and near[1] <= 20)
         g2.close()
         # the drawing fails: say so once, no endless retries
         g2 = b.new_page(viewport={'width': 1400, 'height': 860}); reqs = []

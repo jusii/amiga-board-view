@@ -240,6 +240,11 @@ export function correctedText(d: Pick<BoardData, 'corrected'>, ref: string, pin:
   const f = d.corrected?.find(y => y[0] === ref && y[1] === pin); if (!f) return null
   return `The board's netlist names this pin ${f[2]}. That name is wrong and is left out (${f[3]}): the copper joins it to no other ${f[2]} pin. Shown is what the copper connects it to.`
 }
+/** For a pin exchanged with another of its part against the copper (their names or their places): a line saying so; else null. */
+export function swappedText(d: Pick<BoardData, 'swapped'>, ref: string, pin: string, word = 'pin'): string | null {
+  const f = d.swapped?.find(y => y[0] === ref && (y[1] === pin || y[2] === pin)); if (!f) return null
+  return `The board's data has this ${word} and ${word} ${f[1] === pin ? f[2] : f[1]} exchanged: each shows the name its copper carries.`
+}
 /** Where on the schematic a disputed or settled pin's line points, if anywhere. */
 export function sheetSpot(d: Pick<BoardData, 'disputed' | 'from_sheet'>, ref: string, pin: string): SheetSpot | null {
   const f = d.from_sheet?.find(y => y[0] === ref && y[1] === pin); if (f) return [f[2], f[3], f[4]]
@@ -415,6 +420,7 @@ function pinRow(m: Model, p: PartM, d: PadM, colour: string | undefined, cur: bo
     else {
       const t = sheetText(m.data, p.ref, d.n); if (t) more.append(sheetPara(t, sheetSpot(m.data, p.ref, d.n), act))
       const c = correctedText(m.data, p.ref, d.n); if (c) more.append(el('p', 'm', c))
+      const w = swappedText(m.data, p.ref, d.n, m.pin); if (w) more.append(el('p', 'm', w))
       nameHelp(more, m, d.net, act)
       const o = m.nets[d.net].pins.filter(q => q !== d).sort((x, y) => kindOf(x.part.ref) - kindOf(y.part.ref) || natural(x.part.ref, y.part.ref) || natural(x.n, y.n))
       if (!o.length) more.append(el('p', 'm', 'No other ' + m.pin + ' is on this signal.'))

@@ -397,6 +397,27 @@ def convert(parts_path, meta, px=0.03175, sheet=None, settle=False, fix=None, pr
     for i, p in enumerate(pins):
         r = root(('pin', i))
         if r is not None: members[r].append(i)
+    # Two pins of a part with their names exchanged (a part drawn turned round, or a slip in the netlist; A4000T C163B,
+    # C165A, CN450 pins 6 and 16): each lies on copper that carries the other's name on some other pin and its own on
+    # none. Both sides must say so, and a pin that could pair with two others is left alone. The two exchange their
+    # names and nodes; the copper is not changed.
+    swapped = []
+    if netlist:
+        other = lambda i: {pins[o][6] for o in members.get(root(('pin', i)), ()) if o != i and pins[o][6]}
+        by_ref = collections.defaultdict(list)
+        for i, p in enumerate(pins):
+            if p[6]: by_ref[p[0]].append(i)
+        pairs = []
+        for L in by_ref.values():
+            cu = {i: other(i) for i in L}
+            pairs += [(a, b) for k, a in enumerate(L) for b in L[k + 1:] if pins[a][6] != pins[b][6]
+                      and pins[b][6] in cu[a] and pins[a][6] not in cu[a] and pins[a][6] in cu[b] and pins[b][6] not in cu[b]]
+        times = collections.Counter(i for pr in pairs for i in pr)
+        for a, b in pairs:
+            if times[a] > 1 or times[b] > 1: continue
+            pins[a], pins[b] = pins[a][:6] + (pins[b][6],), pins[b][:6] + (pins[a][6],)
+            node[a], node[b] = node[b], node[a]
+            swapped.append([pins[a][0], pins[a][1], pins[b][1]])
     # Corrections (tools/corrections.py): a name taken off a pin must be borne out by the copper, or the build stops.
     # The pin's copper may join no other pin the netlist gives that name. And where the name is a plane's supply (the
     # name most pins in the plane's main region carry), no hole on the pin's copper, pin or via, may lie in that region
@@ -630,6 +651,7 @@ def convert(parts_path, meta, px=0.03175, sheet=None, settle=False, fix=None, pr
     if screen[0] or screen[1]: d['silkscreen'] = [_silk.pack(x) for x in screen]; d['silkscreen_from'] = ' and '.join(n for n in ('SST', 'SSB') if n in layers) + ' layers from amigapcb_data'
     if moved: d['moved'] = [[ref, q(dx), q(-dy)] for ref, (dx, dy) in sorted(moved.items())]   # parts put back on their holes
     if across: d['other_side'] = sorted(across)   # parts listed on the wrong side, put on the side their pads are on
+    if swapped: d['swapped'] = swapped   # pins whose netlist names were exchanged: [ref, pin, pin]
     if corrected: d['corrected'] = corrected   # pins a wrong netlist name was taken off: [ref, pin, the name, src]
     if disputed: d['disputed'] = disputed
     if from_sheet: d['from_sheet'] = from_sheet
@@ -642,6 +664,7 @@ def convert(parts_path, meta, px=0.03175, sheet=None, settle=False, fix=None, pr
           f'{len(moved)} parts moved one pin step onto their holes {sorted(moved)}; '
           f'{len(across)} parts put on the side their pads are on {sorted(across)}; '
           f'{len(corrected)} wrong netlist names taken off their pins {[f"{a}.{b}" for a, b, *_ in corrected]}'
+          f'; {len(swapped)} pairs of pins given each other\'s netlist names {[f"{r}.{a}/{b}" for r, a, b in swapped]}'
           + ''.join(f'; card-edge {ref}: ' + ('the faces of its pins not told by the netlist, no copper taken' if w is None else f'pin {pins[edge[ref][0][w]][1]} and its like on top, pin {pins[edge[ref][0][1 - w]][1]} and its like on the bottom') for ref, w in sorted(faces.items()))
           + (f'; {shorted} copper regions joining both planes, left without a net' if shorted else '')
           + (f'; {len(from_sheet)} disputed pins settled where the schematic confirms only their name on the copper' if sheet else ''))
