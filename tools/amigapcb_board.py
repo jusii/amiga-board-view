@@ -294,11 +294,12 @@ def plane_check(parts_path, px=0.03175):
         out[name] = dict(got, missed={top: dict(missed)}, same_art=same)
     return out
 
-def convert(parts_path, meta, px=0.03175, sheet=None, settle=False, fix=None):
+def convert(parts_path, meta, px=0.03175, sheet=None, settle=False, fix=None, probe=None):
     """sheet: the schematic's pins, {ref: {pin: [name, page, x, y]}} (schread.read_pdf), or None. With a sheet each
     disputed pin gains what the sheet calls it ([name, page, x, y], or None where the sheet names it nothing); with
     settle=True a disputed pin takes the net the schematic confirms as the only one on its copper (rule (c), see sheet_net below).
-    fix: the board's corrections (tools/corrections.py): each takes a wrong netlist name off a pin, where the copper bears it out."""
+    fix: the board's corrections (tools/corrections.py): each takes a wrong netlist name off a pin, where the copper bears it out.
+    probe: a dict that takes the pins and the copper joining them as read here (tools/board_checks.py)."""
     import numpy as np, scipy.ndimage as nd
     folder = os.path.dirname(parts_path)
     comps, layers, flashes, pins, node, holes, pads_at, on, moved, edge, fixed = _read(parts_path, meta['id'], fix)
@@ -405,6 +406,9 @@ def convert(parts_path, meta, px=0.03175, sheet=None, settle=False, fix=None):
                 if any(T['at'].get(k) == T['main'] or k in unsure for k in on_root[r]):
                     raise BoardError(f'correction {who}: a hole on its copper lies in the {n} plane, which carries {was}: the copper does not bear the correction out')
             corrected.append([pins[i][0], pins[i][1], was, src])
+    if probe is not None:   # tools/board_checks.py: the copper as read here, before any net is named from it
+        probe.update(pins=pins, members=members, root=root, keys=[k for k in region_of if k[0] in ('pin', 'via')],
+                     layers=layers, flashes=flashes, pads_at=pads_at, px=px)
     nets, idx = [], {}
     def nid(name):
         if name not in idx: idx[name] = len(nets); nets.append(name)
