@@ -172,8 +172,9 @@ def _node_names(rows):
         out[n] = nm; taken.add(n)
     return out
 
-def _read(parts_path, bid):
-    """The board's layers, pins (lined up with the copper) and netlist nodes."""
+def _read(parts_path, bid, fix=None):
+    """The board's layers, pins (lined up with the copper) and netlist nodes. fix: the board's corrections
+    (tools/corrections.py), {(ref, pin): {'was', 'src'}}: the name is taken off the pin, and its node with it."""
     folder = os.path.dirname(parts_path)
     info = _load(folder, 'pcb-info.json'); comps = _load(folder, 'parts.json').get('comp') or {}
     have = {l['layer'] for l in info.get('layers', [])}
@@ -213,6 +214,7 @@ def _read(parts_path, bid):
         if len(fit) == 1: moved[ref] = fit[0]
     # Pins, in the order the file lists them; a pin on a drill hole goes through the board.
     pins, node = [], []   # (ref, pin, x, y, through, side, netname); the netlist node of each
+    fixed = []   # corrected pins: (index, the name taken off, src)
     # On some boards (the A500 Rev 8A) a pin on node 0, no connection, carries the name of the row listed before it:
     # the name was copied down, not given. Such a name is no evidence and is left out; a node-0 pin whose name differs
     # from the row before keeps it. Rows run in the file's 'id' order where it has one.
@@ -228,8 +230,15 @@ def _read(parts_path, bid):
             x, y = pin_mm(p['x'], p['y'])
             if ref in moved: x, y = x + moved[ref][0], y + moved[ref][1]
             nm = '' if id(p) in copied else str(p.get('netname') or '').strip() if owner is None else owner.get(str(p.get('node') or '').strip(), '')   # '0' is the data's placeholder for no name (the A2386 has only that)
-            pins.append((ref, str(pn), x, y, holes.near(x, y, 0.2) is not None, side, '' if nm == '0' else nm))
-            node.append(str(p.get('node') or '').strip())
+            nm = '' if nm == '0' else nm
+            f = (fix or {}).get((ref, str(pn)))
+            if f is not None:   # a correction: only against the name it was written for
+                if nm != f['was']: raise BoardError(f'correction {ref}.{pn}: the data names the pin {nm or "nothing"}, not {f["was"]}: the correction is out of date')
+                fixed.append((len(pins), f['was'], f['src'])); nm = ''
+            pins.append((ref, str(pn), x, y, holes.near(x, y, 0.2) is not None, side, nm))
+            node.append('' if f is not None else str(p.get('node') or '').strip())
+    gone = sorted(f'{r}.{n}' for r, n in set(fix or {}) - {(pins[i][0], pins[i][1]) for i, _, _ in fixed})
+    if gone: raise BoardError(f'corrections for pins the board does not have: {", ".join(gone)}')
     # Card-edge connectors (the A600's P9, the A1200 Rev 1D.1's and CD32's P1): the parts list puts two pins at every
     # place, one for each face of the board edge, and says for neither which face it is on. Such a part is every pin
     # of it sharing its place with exactly one other, none on a hole, four places or more. The faces are told in
@@ -245,7 +254,7 @@ def _read(parts_path, bid):
     if on < 0.85 * len(pins):
         raise BoardError(f'only {on} of {len(pins)} pins lie on a pad in the copper: the parts and layers do not line up')
     print(bid, f'pins lined up with the copper at ({ox:.2f}, {oy:.2f}) mm: {on} of {len(pins)} on a flashed pad')
-    return comps, layers, flashes, pins, node, holes, pads_at, on, moved, edge
+    return comps, layers, flashes, pins, node, holes, pads_at, on, moved, edge, fixed
 
 def _holes(pins, flashes):
     """The drilled holes the planes can reach: through-hole pins ('pin', i) and the vias no pin uses ('via', i), as
@@ -269,7 +278,7 @@ def plane_check(parts_path, px=0.03175):
     region carrying it], 'missed': {name: {reason: count}}, 'same_art': bool}}. Pins are 'REF.PIN'; '' is no name.
     The missed counts are for the through-hole pins carrying the main region's most common name that the tracing does
     not join to it: 'clearance' (the hole lies in one), 'edge' (partly in one), 'island' (in another region)."""
-    comps, layers, flashes, pins, node, holes, pads_at, on, _, _ = _read(parts_path, os.path.basename(os.path.dirname(parts_path)))
+    comps, layers, flashes, pins, node, holes, pads_at, on, _, _, _ = _read(parts_path, os.path.basename(os.path.dirname(parts_path)))
     hl = _holes(pins, flashes)[0]
     same = all(n in layers for n in PLANES) and _art(layers['VCC']) == _art(layers['GND'])
     out = {}
@@ -285,13 +294,14 @@ def plane_check(parts_path, px=0.03175):
         out[name] = dict(got, missed={top: dict(missed)}, same_art=same)
     return out
 
-def convert(parts_path, meta, px=0.03175, sheet=None, settle=False):
+def convert(parts_path, meta, px=0.03175, sheet=None, settle=False, fix=None):
     """sheet: the schematic's pins, {ref: {pin: [name, page, x, y]}} (schread.read_pdf), or None. With a sheet each
     disputed pin gains what the sheet calls it ([name, page, x, y], or None where the sheet names it nothing); with
-    settle=True a disputed pin takes the net the schematic confirms as the only one on its copper (rule (c), see sheet_net below)."""
+    settle=True a disputed pin takes the net the schematic confirms as the only one on its copper (rule (c), see sheet_net below).
+    fix: the board's corrections (tools/corrections.py): each takes a wrong netlist name off a pin, where the copper bears it out."""
     import numpy as np, scipy.ndimage as nd
     folder = os.path.dirname(parts_path)
-    comps, layers, flashes, pins, node, holes, pads_at, on, moved, edge = _read(parts_path, meta['id'])
+    comps, layers, flashes, pins, node, holes, pads_at, on, moved, edge, fixed = _read(parts_path, meta['id'], fix)
     # The area to draw: every layer's artwork, plus a margin.
     bx = [L.box() for n, L in layers.items() if n in SIGNAL and L.box()]
     box = (min(b[0] for b in bx) - 1, min(b[1] for b in bx) - 1, max(b[2] for b in bx) + 1, max(b[3] for b in bx) + 1)
@@ -371,6 +381,30 @@ def convert(parts_path, meta, px=0.03175, sheet=None, settle=False):
     for i, p in enumerate(pins):
         r = root(('pin', i))
         if r is not None: members[r].append(i)
+    # Corrections (tools/corrections.py): a name taken off a pin must be borne out by the copper, or the build stops.
+    # The pin's copper may join no other pin the netlist gives that name. And where the name is a plane's supply (the
+    # name most pins in the plane's main region carry), no hole on the pin's copper, pin or via, may lie in that region
+    # or on the edge of a clearance in it: a pin grounded through a via looks alone on its copper too.
+    corrected = []
+    if fixed:
+        P = planes(layers, _holes(pins, flashes)[0], px); supply = {}
+        for n, T in P.items():
+            c = collections.Counter(pins[k[1]][6] for k, v in T['at'].items() if k[0] == 'pin' and v == T['main'] and pins[k[1]][6])
+            if c: supply[n] = c.most_common(1)[0][0]
+        on_root = collections.defaultdict(list)
+        for key in region_of:
+            if key[0] in ('pin', 'via'): on_root[root(key)].append(key)
+        for i, was, src in fixed:
+            who = f'{pins[i][0]}.{pins[i][1]}'; r = root(('pin', i))
+            if r is None: raise BoardError(f'correction {who}: the pin lies on no copper, so the copper cannot bear it out')
+            same = [f'{pins[o][0]}.{pins[o][1]}' for o in members[r] if o != i and pins[o][6] == was]
+            if same: raise BoardError(f'correction {who}: its copper joins {same[0]}, which the netlist names {was} too: the copper does not bear the correction out')
+            for n, T in P.items():
+                if supply.get(n) != was: continue
+                unsure = set(T['unsure'])
+                if any(T['at'].get(k) == T['main'] or k in unsure for k in on_root[r]):
+                    raise BoardError(f'correction {who}: a hole on its copper lies in the {n} plane, which carries {was}: the copper does not bear the correction out')
+            corrected.append([pins[i][0], pins[i][1], was, src])
     nets, idx = [], {}
     def nid(name):
         if name not in idx: idx[name] = len(nets); nets.append(name)
@@ -576,6 +610,7 @@ def convert(parts_path, meta, px=0.03175, sheet=None, settle=False):
     screen = [_silk.check_box(_silk.items(layers[n], lambda x, y: (x * 100, -y * 100)), obox)[0] if n in layers else [] for n in ('SST', 'SSB')]
     if screen[0] or screen[1]: d['silkscreen'] = [_silk.pack(x) for x in screen]; d['silkscreen_from'] = ' and '.join(n for n in ('SST', 'SSB') if n in layers) + ' layers from amigapcb_data'
     if moved: d['moved'] = [[ref, q(dx), q(-dy)] for ref, (dx, dy) in sorted(moved.items())]   # parts put back on their holes
+    if corrected: d['corrected'] = corrected   # pins a wrong netlist name was taken off: [ref, pin, the name, src]
     if disputed: d['disputed'] = disputed
     if from_sheet: d['from_sheet'] = from_sheet
     if not netlist: d['copper_only'] = True
@@ -584,7 +619,8 @@ def convert(parts_path, meta, px=0.03175, sheet=None, settle=False):
           f'(shown as unknown); {from_copper} pins the netlist names nothing, named by their copper; '
           f'{by_node} pins connected by an unnamed netlist node; '
           f'{sum(getattr(layers[n], "strays", 0) for n in SIGNAL if n in layers)} stray pads on a size change left out of the copper; '
-          f'{len(moved)} parts moved one pin step onto their holes {sorted(moved)}'
+          f'{len(moved)} parts moved one pin step onto their holes {sorted(moved)}; '
+          f'{len(corrected)} wrong netlist names taken off their pins {[f"{a}.{b}" for a, b, *_ in corrected]}'
           + ''.join(f'; card-edge {ref}: ' + ('the faces of its pins not told by the netlist, no copper taken' if w is None else f'pin {pins[edge[ref][0][w]][1]} and its like on top, pin {pins[edge[ref][0][1 - w]][1]} and its like on the bottom') for ref, w in sorted(faces.items()))
           + (f'; {shorted} copper regions joining both planes, left without a net' if shorted else '')
           + (f'; {len(from_sheet)} disputed pins settled where the schematic confirms only their name on the copper' if sheet else ''))

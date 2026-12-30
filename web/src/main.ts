@@ -8,7 +8,7 @@ import { renderAgents } from './agents'
 import type { Host as ChatHost } from './chat/agent'
 import { takeReturn } from './chat/keys'
 import { shareable } from './chat/notes'
-import { cleanValue, disputeText, el, openSignal, sheetSpot, sheetText, NO_VALUE_WHY, valueText, renderAbout, renderInfo, renderList, renderPart, sideOf, type PanelActions } from './panel'
+import { cleanValue, correctedText, disputeText, el, openSignal, sheetSpot, sheetText, NO_VALUE_WHY, valueText, renderAbout, renderInfo, renderList, renderPart, sideOf, type PanelActions } from './panel'
 import { centre, hitLine, pair, pairNets, pairStar, star, type StarDest } from './star'
 import { COLOURS, paint, type DrawState, type PairView } from './render'
 import { LayerCache } from './layercache'
@@ -878,6 +878,7 @@ function showTip(p: [number, number], h: PadM | null, net: number, card: boolean
   if (h) {
     tip.replaceChildren(el('b', '', refText(model.data, h.part.ref) + ' ' + model!.pin + ' ' + h.n), el('div', '', name), ...ev)
     const st_ = net >= 0 && sheetText(model.data, h.part.ref, h.n); if (st_) tip.append(el('div', 'm', st_))
+    const ct_ = correctedText(model.data, h.part.ref, h.n); if (ct_) tip.append(el('div', 'm', ct_))
     if (h.part.val) tip.append(el('div', 'm', h.part.val + ', ' + sideOf(h)))
     const nt = nui.on({ kind: 'pin', part: h.part.ref, pin: h.n }); if (nt) tip.append(el('div', 'ntext', '⚑ ' + nt[0].text.slice(0, 200)))
     if (!card) tip.append(el('div', 'm', nt ? 'N: add to the note' : 'N: add a note'))

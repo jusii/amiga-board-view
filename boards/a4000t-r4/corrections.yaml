@@ -1,0 +1,8 @@
+# Wrong names in the netlist of Chris's data, taken off the pin (tools/corrections.py; see HANDOFF.md, "Corrections").
+# Each was read by eye on the sheet its src names and is borne out by the copper, which the build checks every time.
+# U103 pin 8 is an input fed from J104 pin 2, the clock source jumper, with pins 2, 4 and 6; the netlist put it on GROUND,
+# and its unnamed neighbours on that copper took the name with it.
+U103.8: {was: GROUND, src: 'schematic A4000T Rev 4, page 2'}
+# D161 pin 2 goes to fuse F161, and +12V_USER starts on the fuse's other side; the netlist named the diode's side too,
+# so the fuse showed both ends on one signal.
+D161.2: {was: +12V_USER, src: 'schematic A4000T Rev 4, page 4'}

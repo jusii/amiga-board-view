@@ -39,6 +39,9 @@ export interface BoardData {
   disputed?: Dispute[]
   /** Disputed pins the schematic settled, now on their net: [ref, pin, page (0-based), x, y], x and y the pin stub's outer end in PDF points, y down. */
   from_sheet?: [string, string, number, number, number][]
+  /** Pins a wrong netlist name was taken off, where the copper bears that out: [ref, pin, the name, where the right
+   *  connection is drawn]. boards/<id>/corrections.yaml; the pin shows what its copper connects it to. Chris's boards. */
+  corrected?: [string, string, string, string][]
   /** The board's linked schematic is of its own revision, so a sheet name is the design, not a suggestion. */
   sheet_same_revision?: boolean
   /** 'file-order': the source has no pin numbers, so pads are numbered in the order its file lists them (Sprint-Layout). */

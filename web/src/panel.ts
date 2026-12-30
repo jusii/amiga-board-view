@@ -235,6 +235,11 @@ export function sheetText(d: Pick<BoardData, 'nets' | 'parts' | 'from_sheet'>, r
   const net = d.parts.find(p => p[0] === ref)?.[3].find(q => q[0] === pin)?.[8] ?? -1; if (net < 0) return null
   return `On ${d.nets[net]} from the schematic (page ${f[2] + 1}), where it agrees with the copper; the netlist and copper disagreed here.`
 }
+/** For a pin a wrong netlist name was taken off (boards/<id>/corrections.yaml): a line saying so; else null. */
+export function correctedText(d: Pick<BoardData, 'corrected'>, ref: string, pin: string): string | null {
+  const f = d.corrected?.find(y => y[0] === ref && y[1] === pin); if (!f) return null
+  return `The board's netlist names this pin ${f[2]}. That name is wrong and is left out (${f[3]}): the copper joins it to no other ${f[2]} pin. Shown is what the copper connects it to.`
+}
 /** Where on the schematic a disputed or settled pin's line points, if anywhere. */
 export function sheetSpot(d: Pick<BoardData, 'disputed' | 'from_sheet'>, ref: string, pin: string): SheetSpot | null {
   const f = d.from_sheet?.find(y => y[0] === ref && y[1] === pin); if (f) return [f[2], f[3], f[4]]
@@ -409,6 +414,7 @@ function pinRow(m: Model, p: PartM, d: PadM, colour: string | undefined, cur: bo
     if (d.net < 0) more.append(el('p', 'm', 'No known connection in this board\'s data.'))
     else {
       const t = sheetText(m.data, p.ref, d.n); if (t) more.append(sheetPara(t, sheetSpot(m.data, p.ref, d.n), act))
+      const c = correctedText(m.data, p.ref, d.n); if (c) more.append(el('p', 'm', c))
       nameHelp(more, m, d.net, act)
       const o = m.nets[d.net].pins.filter(q => q !== d).sort((x, y) => kindOf(x.part.ref) - kindOf(y.part.ref) || natural(x.part.ref, y.part.ref) || natural(x.n, y.n))
       if (!o.length) more.append(el('p', 'm', 'No other ' + m.pin + ' is on this signal.'))

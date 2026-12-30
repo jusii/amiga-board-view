@@ -62,13 +62,22 @@ def part_refs(parts):
     refs = {p[0] for p in parts}
     return refs | {m.group(1) for r in refs for m in [re.match(r'^(.*\d)[A-Z]+$', r)] if m}
 
-def suggest(nets, parts, sheet):
+def barred(parts, corrected):
+    """{net: {signal keys}}: names a correction took off a pin of that net. The copper showed the net is not that
+    signal, so a reading of it there (a fuse numbered the other way round on the sheet) is no evidence."""
+    at = {(p[0], a[0]): a[8] for p in parts for a in p[3]}
+    out = collections.defaultdict(set)
+    for ref, pin, was, _ in corrected or ():
+        if at.get((ref, pin), -1) >= 0: out[at[ref, pin]].add(key(was))
+    return out
+
+def suggest(nets, parts, sheet, corrected=None):
     """(entries, counts): entries {net name: {...}} for tool-named nets with at least one reading, sorted by net."""
-    on = readings(nets, parts, sheet); refs = part_refs(parts)
+    on = readings(nets, parts, sheet); refs = part_refs(parts); bar = barred(parts, corrected)
     out = {}; agreed = {}; cnt = collections.Counter()
     for n in sorted(on, key=lambda i: NATKEY(nets[i])):
         if not generated(nets[n]): continue
-        ev = [dict(pin=f'{r}.{pin}', name=x[0], page=x[1] + 1, x=x[2], y=x[3]) for r, pin, x in on[n] if x and x[0].strip()]
+        ev = [dict(pin=f'{r}.{pin}', name=x[0], page=x[1] + 1, x=x[2], y=x[3]) for r, pin, x in on[n] if x and x[0].strip() and key(x[0]) not in bar[n]]
         if not ev: cnt['none'] += 1; continue
         ks = {'NC' if e['name'].upper() == 'NC' else ('REF ' + e['name']) if e['name'] in refs else key(e['name']) for e in ev}
         e = {'status': 'disagree'}
@@ -126,7 +135,7 @@ def run(ids=None, write=True):
         if not applies(m, b): continue
         sc = m['schematic']
         sheet = schread.read_pdf(os.path.join(R, 'sources', 'schematics', sc['set'] + '.pdf'), sc['set'], os.path.join(R, 'build', 'sch'))
-        entries, cnt = suggest(b['nets'], b['parts'], sheet)
+        entries, cnt = suggest(b['nets'], b['parts'], sheet, b.get('corrected'))
         text = render(m, entries, cnt, *check_named(b['nets'], b['parts'], sheet)) if entries else None
         p = path(R, m['id'], True)
         if write:

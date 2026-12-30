@@ -540,3 +540,48 @@ def test_without_names_the_node_numbers_say_which_face(tmp_path):
     n = nets(amigapcb_board.convert(edge_board(tmp_path, names=False), META))
     assert all(n['P1', str(2 * k)] == n['U1', str(k)] and n['P1', str(2 * k - 1)] == n['U2', str(k)] for k in range(1, 9))
     assert n['P1', '1'] != n['P1', '2'] and n['P1', '1'] is not None
+
+# Corrections (tools/corrections.py): a wrong netlist name taken off a pin, only where the copper bears it out.
+SRC = 'schematic T, page 1'
+def fixed(tmp_path, fix, parts=PARTS):
+    return amigapcb_board.convert(board(tmp_path, parts, WIRES, [flash(*p) for p in PINS]), META, fix=fix)
+
+def test_a_corrected_pin_loses_its_name_and_takes_its_coppers(tmp_path):
+    # R1.2 is C on the netlist and lies on B's copper with no other C pin: disputed as the data has it
+    assert nets(fixed(tmp_path / 'a', None))['R1', '2'] is None
+    d = fixed(tmp_path / 'b', {('R1', '2'): {'was': 'C', 'src': SRC}})
+    assert nets(d)['R1', '2'] == 'B' and d['corrected'] == [['R1', '2', 'C', SRC]] and 'disputed' not in d
+
+def test_a_correction_for_another_name_than_the_data_has_stops_the_build(tmp_path):
+    with pytest.raises(amigapcb_board.BoardError, match='R1.2.*names the pin C, not X.*out of date'):
+        fixed(tmp_path, {('R1', '2'): {'was': 'X', 'src': SRC}})
+
+def test_a_correction_for_a_pin_the_board_lacks_stops_the_build(tmp_path):
+    with pytest.raises(amigapcb_board.BoardError, match='pins the board does not have: R9.1'):
+        fixed(tmp_path, {('R9', '1'): {'was': 'C', 'src': SRC}})
+
+def test_a_correction_the_copper_contradicts_stops_the_build(tmp_path):
+    # U1.1 is A and its copper joins U2.1, A too: the copper says the name is right
+    with pytest.raises(amigapcb_board.BoardError, match='U1.1: its copper joins U2.1.*does not bear'):
+        fixed(tmp_path, {('U1', '1'): {'was': 'A', 'src': SRC}})
+
+def test_a_corrected_pins_node_goes_with_its_name(tmp_path):
+    # R1.2 and R2.1 share node 7, named C: with the name off R1.2 the node must not hand it back
+    parts = {**PARTS, 'R1': ('TOP', {'1': (3, 1, ''), '2': (3, 2, 'C', '7')}), 'R2': ('TOP', {'1': (5, 1, 'C', '7')})}
+    d = amigapcb_board.convert(board(tmp_path, parts, WIRES, [flash(*p) for p in PINS + [(5, 1)]]), META, fix={('R1', '2'): {'was': 'C', 'src': SRC}})
+    assert nets(d)['R1', '2'] == 'B'
+
+def test_a_supply_name_is_not_taken_off_a_pin_whose_hole_is_in_that_plane(tmp_path):
+    parts = {r: (L, {k: (*v[:2], 'G' if k == '1' else '') for k, v in ps.items()}) for r, (L, ps) in TH.items()}
+    low = [clear(1, 2), clear(2, 2), clear(3, 2)]   # the pins 2 are cleared: the plane carries the pins 1, named G
+    fix = {('U1', '1'): {'was': 'G', 'src': SRC}}
+    with pytest.raises(amigapcb_board.BoardError, match='U1.1: a hole on its copper lies in the VCC plane, which carries G'):
+        amigapcb_board.convert(plane_board(tmp_path / 'a', ([BORDER], low), parts=parts), META, fix=fix)
+    d = amigapcb_board.convert(plane_board(tmp_path / 'b', ([BORDER], low + [clear(1, 1)]), parts=parts), META, fix=fix)
+    assert d['corrected'] == [['U1', '1', 'G', SRC]] and nets(d)['U1', '1'] is None and nets(d)['U2', '1'] == 'G'
+
+def test_a_hole_on_the_edge_of_a_clearance_does_not_bear_a_correction_out(tmp_path):
+    parts = {r: (L, {k: (*v[:2], 'G' if k == '1' else '') for k, v in ps.items()}) for r, (L, ps) in TH.items()}
+    vcc = ([BORDER], [clear(1, 2), clear(2, 2), clear(3, 2), clear(1.035, 1, 10)])
+    with pytest.raises(amigapcb_board.BoardError, match='U1.1: a hole on its copper'):
+        amigapcb_board.convert(plane_board(tmp_path, vcc, parts=parts), META, fix={('U1', '1'): {'was': 'G', 'src': SRC}})

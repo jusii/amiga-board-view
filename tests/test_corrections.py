@@ -1,0 +1,26 @@
+"""boards/<id>/corrections.yaml: the file's form (tools/corrections.py). What the reader does with it is in test_amigapcb.py."""
+import os, sys, pytest
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import corrections
+from corrections import CorrectionsError
+
+OK = {'was': 'GROUND', 'src': 'schematic A4000T Rev 4, page 2'}
+
+def test_an_entry_is_a_pin_with_the_name_taken_off_and_its_source():
+    assert corrections.check({'U103.8': OK, 'CN1.A.3': OK}, 'f') == {('U103', '8'): OK, ('CN1.A', '3'): OK}
+    assert corrections.check(None, 'f') == {}
+
+@pytest.mark.parametrize('doc, say', [
+    ([1], 'a mapping'), ({'U103': OK}, 'not a pin'), ({'U103.8': {'was': 'GROUND'}}, 'exactly was and src'),
+    ({'U103.8': {**OK, 'name': '+5V'}}, 'exactly was and src'), ({'U103.8': {**OK, 'was': ''}}, 'no name to take away'),
+    ({'U103.8': {**OK, 'src': 'someone said so'}}, 'src must start with')])
+def test_a_malformed_entry_is_refused(doc, say):
+    with pytest.raises(CorrectionsError, match=say): corrections.check(doc, 'f')
+
+def test_a_board_without_the_file_has_no_corrections(tmp_path):
+    assert corrections.load(str(tmp_path), 'none') == {}
+
+def test_every_boards_file_is_well_formed():
+    for bid in sorted(os.listdir(os.path.join(ROOT, 'boards'))):
+        corrections.load(ROOT, bid)

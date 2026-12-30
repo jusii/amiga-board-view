@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanValue, generated, kindOf, openSignal, pairUnknown, valueText, NO_VALUE_WHY, disputeText, sameNetPassive, sameNetText, revisionNote, sheetText, addedValue, valuesNote } from './panel'
+import { cleanValue, generated, kindOf, openSignal, pairUnknown, valueText, NO_VALUE_WHY, disputeText, correctedText, sameNetPassive, sameNetText, revisionNote, sheetText, addedValue, valuesNote } from './panel'
 import type { BoardData, BoardMeta, Dispute } from './types'
 import { recolour, type Palette } from './theme'
 
@@ -115,6 +115,11 @@ describe('what the schematic says about a disputed pin', () => {
       from_sheet: [['R67', '1', 1, 345.37, 484.5]] } as unknown as BoardData
     expect(sheetText(d, 'R67', '1')).toBe('On _STERM from the schematic (page 2), where it agrees with the copper; the netlist and copper disagreed here.')
     expect(sheetText(d, 'R67', '2')).toBeNull()
+  })
+  it('a corrected pin: the wrong name, and where the right connection is drawn', () => {
+    const d = { corrected: [['U103', '8', 'GROUND', 'schematic A4000T Rev 4, page 2']] } as unknown as BoardData
+    expect(correctedText(d, 'U103', '8')).toBe("The board's netlist names this pin GROUND. That name is wrong and is left out (schematic A4000T Rev 4, page 2): the copper joins it to no other GROUND pin. Shown is what the copper connects it to.")
+    expect(correctedText(d, 'U103', '9')).toBeNull(); expect(correctedText({}, 'U103', '8')).toBeNull()
   })
 })
 

@@ -71,6 +71,13 @@ def test_agreeing_readings_suggest_with_their_pages():
     assert e['Net-(R1-1)']['status'] == 'agreed' and e['Net-(R1-1)']['suggest'] == 'XCLK' and e['Net-(R1-1)']['pages'] == [3, 6]
     assert [x['pin'] for x in e['Net-(R1-1)']['evidence']] == ['R1.1', 'U1.4'] and c['agreed'] == 1
 
+def test_a_name_a_correction_took_off_the_net_is_not_suggested_for_it():
+    sheet = {'R1': {'1': at('XCLK')}, 'U1': {'4': at('XCLK', 5)}}
+    e, c = net_suggest.suggest(NETS, PARTS, sheet, [['U1', '4', 'XCLK', 'schematic T, page 3']])
+    assert 'Net-(R1-1)' not in e and c['none'] == 3
+    e, _ = net_suggest.suggest(NETS, PARTS, sheet, [['U1', '4', 'OTHER', 'schematic T, page 3']])
+    assert e['Net-(R1-1)']['suggest'] == 'XCLK'   # another name taken off: the reading stands
+
 def test_polarity_marks_agree_and_a_pin_with_no_reading_does_not_count_against():
     e, _ = net_suggest.suggest(NETS, PARTS, {'R1': {'1': at('~XCLK')}, 'U1': {'4': at('_XCLK')}, 'C1': {'1': at('')}})
     assert e['Net-(R1-1)']['status'] == 'agreed' and e['Net-(R1-1)']['suggest'] in ('~XCLK', '_XCLK')

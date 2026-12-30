@@ -188,9 +188,10 @@ if __name__=='__main__':
                 settle=sc['same_revision'] and sheet_bar_met()
             elif sc: print(m['id'],f'schematic {sc["set"]}.pdf not fetched (tools/fetch_schematics.py): built without a sheet',file=sys.stderr)
             try:
-                B.append(amigapcb_board.convert(path,meta,sheet=sheet,settle=settle))
+                import corrections
+                B.append(amigapcb_board.convert(path,meta,sheet=sheet,settle=settle,fix=corrections.load(ROOT,m['id'])))
                 if sheet is not None: B[-1]['sheet_same_revision']=sc['same_revision']
-            except (amigapcb_board.BoardError,OSError,ValueError,KeyError) as e: sys.exit(f'boards/{m["id"]}/board.yaml: {e}')
+            except (amigapcb_board.BoardError,OSError,ValueError,KeyError) as e: sys.exit(f'boards/{m["id"]}/board.yaml: {e}')   # CorrectionsError is a ValueError
         elif L['reader']=='easyeda':   # EasyEDA Standard: parts, copper and nets all in one JSON file
             import easyeda_board
             try: B.append(easyeda_board.convert(path,meta))
