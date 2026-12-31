@@ -247,12 +247,19 @@ def _read(parts_path, bid, fix=None):
     stands = {s: _Grid([(p[2], p[3], p[0]) for p in pins if p[4] or p[5] == s]) for s in (0, 1)}
     for ref, L in by_ref.items():
         s = pins[L[0]][5]; own, far = (pads_at['BOT'], pads_at['TOP']) if s else (pads_at['TOP'], pads_at['BOT'])
-        if len(L) < 2 or any(pins[i][4] or own.near(pins[i][2], pins[i][3], 0.15) for i in L): continue
+        # A side read from the schematic, for one of two parts listed on the same pads (A1200 Rev 2B: C211A and R205).
+        told = (fix or {}).get((ref, None))
+        if told and told['side'] == ('BOT' if s else 'TOP'): raise BoardError(f'correction {ref}: the data has it on {told["side"]} already: the correction is out of date')
+        shared = told and all(any(pins[j][0] != ref and (pins[j][4] or pins[j][5] == s) and math.dist(pins[i][2:4], pins[j][2:4]) < 0.05 for j in range(len(pins))) for i in L)
+        if len(L) < 2 or any(pins[i][4] or own.near(pins[i][2], pins[i][3], 0.15) and not shared for i in L): continue
         hit = [far.near(pins[i][2], pins[i][3], 0.05) for i in L]
         if None in hit or len({(h[0], h[1]) for h in hit}) < len(L) or any(stands[1 - s].near(h[0], h[1], max(h[2][1:3]) / 2) for h in hit): continue
         for i in L: pins[i] = pins[i][:5] + (1 - s,) + pins[i][6:]
         comps[ref] = dict(comps[ref], layer='TOP' if s else 'BOT'); across.append(ref)
-    gone = sorted(f'{r}.{n}' for r, n in set(fix or {}) - {(pins[i][0], pins[i][1]) for i, _, _ in fixed})
+    sides = {r for r, n in fix or {} if n is None}
+    if sides - set(by_ref): raise BoardError(f'corrections for parts the board does not have: {", ".join(sorted(sides - set(by_ref)))}')
+    if sides - set(across): raise BoardError(f'correction {", ".join(sorted(sides - set(across)))}: the copper does not bear it out: another part must stand on its pads, and pads of its own be free on the other side')
+    gone = sorted(f'{r}.{n}' for r, n in {k for k in fix or {} if k[1] is not None} - {(pins[i][0], pins[i][1]) for i, _, _ in fixed})
     if gone: raise BoardError(f'corrections for pins the board does not have: {", ".join(gone)}')
     # Card-edge connectors (the A600's P9, the A1200 Rev 1D.1's and CD32's P1): the parts list puts two pins at every
     # place, one for each face of the board edge, and says for neither which face it is on. Such a part is every pin

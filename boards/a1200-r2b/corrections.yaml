@@ -1,0 +1,4 @@
+# A part listed on the wrong side in Chris's data (tools/corrections.py; see HANDOFF.md, "Corrections").
+# C211A and R205 are listed on the same two pads on top. Page 5 draws C211A from RED to U12 pin 2, as C211B and C211C
+# beside it go to pins 3 and 4 on the underside; R205 goes from video ground to Q201, which is the copper on top.
+C211A: {side: BOT, src: 'schematic A1200 Rev 2, page 5'}

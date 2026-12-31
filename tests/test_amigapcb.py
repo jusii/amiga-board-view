@@ -588,12 +588,12 @@ def test_a_hole_on_the_edge_of_a_clearance_does_not_bear_a_correction_out(tmp_pa
 
 # A part listed on the wrong side of the board (A1200 Rev 2B C2A, C16B, R247 ...; A4000 Rev 2 C211B): C1 is listed on
 # top, where its pin 1 lies on a B track and pin 2 on nothing; on the bottom each pin is exactly on a pad of its own.
-def two_sided(tmp_path, parts, bot_pads, top_pads=()):
+def two_sided(tmp_path, parts, bot_pads, top_pads=(), fix=None):
     more = {f'U{k}': ('TOP', {'1': (k, 4, ''), '2': (k, 5, '')}) for k in range(3, 10)}   # enough parts in place to line the board up
     p = board(tmp_path, dict(PARTS, **more, **parts), WIRES, [flash(*q) for q in PINS] + [flash(k, y) for k in range(3, 10) for y in (4, 5)] + [flash(*q) for q in top_pads])
     f = os.path.join(os.path.dirname(p), 'layers', 'BOT.json'); d = json.load(open(f))
     d['data']['layer']['flashes'] += [flash(*q) for q in bot_pads]; open(f, 'w').write(json.dumps(d))
-    return amigapcb_board.convert(p, META)
+    return amigapcb_board.convert(p, META, fix=fix)
 C1 = {'C1': ('TOP', {'1': (1.5, 2, 'A'), '2': (1.5, 3, '')})}   # pin 1 crosses the B track on top
 
 def test_a_part_whose_pads_are_all_on_the_other_side_is_put_there(tmp_path):
@@ -614,6 +614,28 @@ def test_pads_that_another_part_stands_on_are_not_taken(tmp_path):
 
 def test_a_one_pin_mark_is_not_moved_across(tmp_path):
     assert 'other_side' not in two_sided(tmp_path, {'F1': ('TOP', {'1': (1.5, 3, '')})}, [(1.5, 3)])
+
+# Two parts listed on the same pads, one of them really on the other side (A1200 Rev 2B: C211A and R205): only a
+# correction read from the schematic can say which.
+def pair(tmp_path, fix, **kw):
+    parts = dict(C1, R1=('TOP', {'1': (1.5, 2, ''), '2': (1.5, 3, '')}))
+    return two_sided(tmp_path, kw.pop('parts', parts), kw.pop('bot', [(1.5, 2), (1.5, 3)]), top_pads=[(1.5, 2), (1.5, 3)], fix=fix)
+SIDE = {('C1', None): {'side': 'BOT', 'src': 'schematic x, page 5'}}
+
+def test_a_side_correction_moves_the_one_of_two_parts_on_the_same_pads(tmp_path):
+    (tmp_path / 'without').mkdir(); (tmp_path / 'with').mkdir()
+    assert 'other_side' not in pair(tmp_path / 'without', None)
+    d = pair(tmp_path / 'with', SIDE)
+    side = {p[0]: p[2] for p in d['parts']}
+    assert d['other_side'] == ['C1'] and (side['C1'], side['R1']) == (1, 0) and nets(d)['C1', '1'] == 'A'
+
+@pytest.mark.parametrize('fix, kw, say', [
+    ({('C1', None): {'side': 'TOP', 'src': 'schematic x'}}, {}, 'out of date'),
+    (SIDE, {'bot': [(1.5, 2)]}, 'not bear it out'),                                   # no pad for pin 2 there
+    (SIDE, {'parts': C1}, 'not bear it out'),                                         # its pads on the listed side are its own
+    ({('C9', None): {'side': 'BOT', 'src': 'schematic x'}}, {}, 'does not have')])
+def test_a_side_correction_the_copper_does_not_bear_out_stops_the_build(tmp_path, fix, kw, say):
+    with pytest.raises(amigapcb_board.BoardError, match=say): pair(tmp_path, fix, **kw)
 
 # Two pins of a part whose netlist names are exchanged against the copper.
 def turned(tmp_path, c1, wires=WIRES, more=()):

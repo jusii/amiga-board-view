@@ -10,6 +10,10 @@ OK = {'was': 'GROUND', 'src': 'schematic A4000T Rev 4, page 2'}
 def test_an_entry_is_a_pin_with_the_name_taken_off_and_its_source():
     assert corrections.check({'U103.8': OK, 'CN1.A.3': OK}, 'f') == {('U103', '8'): OK, ('CN1.A', '3'): OK}
     assert corrections.check(None, 'f') == {}
+    side = {'side': 'BOT', 'src': 'schematic A1200 Rev 2, page 5'}
+    assert corrections.check({'C211A': side}, 'f') == {('C211A', None): side}
+    for bad in ({'C211A': {**side, 'side': 'left'}}, {'C211A': {'side': 'BOT'}}, {'C211A.1': side}):
+        with pytest.raises(CorrectionsError): corrections.check(bad, 'f')
 
 @pytest.mark.parametrize('doc, say', [
     ([1], 'a mapping'), ({'U103': OK}, 'not a pin'), ({'U103.8': {'was': 'GROUND'}}, 'exactly was and src'),
