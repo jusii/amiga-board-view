@@ -327,10 +327,13 @@ def passives(y, board, man, boards, words, cites):
         if parts[ref][1]: bad(f'already has a value in the source data ("{parts[ref][1]}")')
         if isinstance(at, int):
             on = {w[0] for w in words[at - 1]['words']} if 0 < at <= len(words) else set()
-            if ref not in on or val.removesuffix(' ohm') not in on: bad(f'{ref} and {val} are not both on page {at}')
-            src = f"{cites['sheet']}, page {at}: {ref} drawn as {val}"
+            half = re.fullmatch(r'(E\d+[A-Z]?)([RC])', ref) if ref not in on else None   # a filter is drawn as one symbol
+            if (half[1] if half else ref) not in on or val.removesuffix(' ohm') not in on: bad(f'{ref} and {val} are not both on page {at}')
+            what = f"{half[1]} drawn as one filter, its {'resistor' if half[2] == 'R' else 'capacitor'} {val}" if half else f'{ref} drawn as {val}'
+            src = f"{cites['sheet']}, page {at}: {what}"
             ev = 'Checked against the schematic: both ends of the part drawn there connect as on this board.'
-            for o in also:   # the sheets are of another revision: a second source has the same value
+            if 'one end' in also: ev = 'Checked against the schematic: one end of the part drawn there connects as on this board; where the other goes could not be read.'
+            for o in [o for o in also if o != 'one end']:   # the sheets are of another revision: a second source has the same value
                 if not same(val, next((p[1] for p in boards.get(o, {}).get('parts', []) if p[0] == ref), '')): bad(f'{o} has another value')
                 ev += f' {cites[o]} has the same value.'
         else:
@@ -377,6 +380,6 @@ def cited(root, man):
     out = [s['cite'] for s in (y.get('sources') or {}).values()]
     if more:
         c = passive_cites(root, man, y)
-        for k in dict.fromkeys('sheet' if isinstance(at, int) else at for v in more.values() for at in v[1:]):
+        for k in dict.fromkeys('sheet' if isinstance(at, int) else at for v in more.values() for at in v[1:] if at != 'one end'):
             if c[k] not in out: out.append(c[k])
     return out
