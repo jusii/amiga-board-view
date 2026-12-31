@@ -637,6 +637,28 @@ def test_a_side_correction_moves_the_one_of_two_parts_on_the_same_pads(tmp_path)
 def test_a_side_correction_the_copper_does_not_bear_out_stops_the_build(tmp_path, fix, kw, say):
     with pytest.raises(amigapcb_board.BoardError, match=say): pair(tmp_path, fix, **kw)
 
+# A pin listed beside its pad (A4000T R180F pin 2, 1.2 mm from pin 1 where the pads are 3.4 mm apart): C1 pin 2 is listed on
+# the B track, and the pad it belongs on waits beyond it. Only a correction read from the schematic says so.
+def beside(tmp_path, fix, pads=((1.5, 3), (2.5, 3)), more={}, c1=None):
+    parts = dict({'C1': ('BOT', c1 or {'1': (1.5, 3, ''), '2': (1.8, 3, '')})}, **more)
+    return two_sided(tmp_path, parts, pads, fix=fix)
+AT = {('C1', '2'): {'at': (2.5, 3.0), 'src': 'schematic x, page 4'}}
+
+def test_a_pin_correction_puts_a_pin_on_its_pad(tmp_path):
+    (tmp_path / 'without').mkdir(); (tmp_path / 'with').mkdir()
+    a, b = beside(tmp_path / 'with', AT), beside(tmp_path / 'without', None)
+    at = lambda d: {q[0]: q[1:3] for p in d['parts'] if p[0] == 'C1' for q in p[3]}
+    assert a['placed'] == [['C1', '2', 'schematic x, page 4']] and 'placed' not in b
+    assert at(a)['1'] == at(b)['1'] and at(a)['2'] == [at(a)['1'][0] + 2540, at(a)['1'][1]] and at(b)['2'][0] == at(b)['1'][0] + 762
+
+@pytest.mark.parametrize('kw, say', [
+    ({'pads': [(1.5, 3)]}, 'not bear it out'),                                               # no pad there
+    ({'more': {'R1': ('BOT', {'1': (2.5, 3, ''), '2': (2.5, 3.5, '')})}}, 'not bear it out'),   # another part's pad
+    ({'c1': {'1': (1.5, 3, ''), '2': (2.5, 3, '')}}, 'out of date'),                          # on its pad already
+    ({'c1': {'1': (1.5, 3, '')}}, 'does not have')])
+def test_a_pin_correction_the_copper_does_not_bear_out_stops_the_build(tmp_path, kw, say):
+    with pytest.raises(amigapcb_board.BoardError, match=say): beside(tmp_path, AT, **kw)
+
 # Two pins of a part whose netlist names are exchanged against the copper.
 def turned(tmp_path, c1, wires=WIRES, more=()):
     parts = dict(PARTS, R1=('TOP', c1))

@@ -9,3 +9,7 @@ D161.2: {was: +12V_USER, src: 'schematic A4000T Rev 4, page 4'}
 # U600 pin 41, the SCSI chip's clock, comes from U103 pin 12 through R103H; the netlist put it on CPUCLKA, which R103A
 # feeds, and R103H pin 1 took the name with it. Page 2 has R103H on CPUCLKC as well.
 U600.41: {was: CPUCLKA, src: 'schematic A4000T Rev 4, page 11'}
+# R180F pin 2 is listed 1.2 mm from pin 1, on the battery's track, so both its ends were on battery plus and D180C pin 1
+# looked joined to it. The sheet has D180C pin 1, R180F, then battery plus; the copper runs from D180C pin 1 to an unused
+# pad 3.4 mm from pin 1, and the printed outline of R180F goes round both pads.
+R180F.2: {at: [4.317, 1.8], src: 'schematic A4000T Rev 4, page 4'}

@@ -114,10 +114,10 @@
   "without_a_fault": 2
  },
  "a600-r2a": {
-  "date": "2026-12-22",
+  "date": "2026-12-31",
   "model": "opus",
-  "questions": 10,
-  "without_a_fault": 10
+  "questions": 12,
+  "without_a_fault": 12
  },
  "a1200-r1d1": {
   "date": "2026-12-22",
@@ -126,16 +126,16 @@
   "without_a_fault": 2
  },
  "a1200-r2b": {
-  "date": "2026-12-22",
+  "date": "2026-12-31",
   "model": "opus",
   "questions": 6,
   "without_a_fault": 6
  },
  "a4000-r2": {
-  "date": "2026-12-22",
+  "date": "2026-12-31",
   "model": "opus",
-  "questions": 2,
-  "without_a_fault": 2
+  "questions": 4,
+  "without_a_fault": 4
  },
  "a4000-rb-chris": {
   "date": "2026-12-22",
@@ -144,7 +144,7 @@
   "without_a_fault": 2
  },
  "a4000t-r4": {
-  "date": "2026-12-22",
+  "date": "2026-12-31",
   "model": "opus",
   "questions": 2,
   "without_a_fault": 2

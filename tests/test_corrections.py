@@ -15,6 +15,12 @@ def test_an_entry_is_a_pin_with_the_name_taken_off_and_its_source():
     for bad in ({'C211A': {**side, 'side': 'left'}}, {'C211A': {'side': 'BOT'}}, {'C211A.1': side}):
         with pytest.raises(CorrectionsError): corrections.check(bad, 'f')
 
+def test_an_entry_can_say_where_a_pins_pad_is():
+    at = {'at': [4.317, 1.8], 'src': 'schematic A4000T Rev 4, page 4'}
+    assert corrections.check({'R180F.2': at}, 'f') == {('R180F', '2'): {**at, 'at': (4.317, 1.8)}}
+    for bad in ({'R180F': at}, {'R180F.2': {'at': [4.317, 1.8]}}, {'R180F.2': {**at, 'at': 4.317}}, {'R180F.2': {**at, 'at': ['a', 1]}}, {'R180F.2': {**at, 'was': 'X'}}):
+        with pytest.raises(CorrectionsError): corrections.check(bad, 'f')
+
 @pytest.mark.parametrize('doc, say', [
     ([1], 'a mapping'), ({'U103': OK}, 'not a pin'), ({'U103.8': {'was': 'GROUND'}}, 'exactly was and src'),
     ({'U103.8': {**OK, 'name': '+5V'}}, 'exactly was and src'), ({'U103.8': {**OK, 'was': ''}}, 'no name to take away'),
