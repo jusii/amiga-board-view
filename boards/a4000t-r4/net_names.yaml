@@ -7,6 +7,8 @@ Net-(R103C-2): {name: CPUCLK_EXP (U103 - R103C), src: 'schematic A4000T Rev 4, p
 Net-(R103D-2): {name: CLK90A (U103 - R103D), src: 'schematic A4000T Rev 4, page 2'}
 Net-(R103E-2): {name: CLK90B (U103 - R103E), src: 'schematic A4000T Rev 4, page 2'}
 Net-(R103F-2): {name: CLK90_EXP (U103 - R103F), src: 'schematic A4000T Rev 4, page 2'}
+Net-(R103H-1): {name: CPUCLKC (R103H - U600), src: 'schematic A4000T Rev 4, page 11'}
+Net-(R103H-2): {name: CPUCLKC (U103 - R103H), src: 'schematic A4000T Rev 4, page 2'}
 Net-(R104-2): {name: NCR_CLK (Y104 - R104), src: 'schematic A4000T Rev 4, page 2'}
 Net-(R150A-2): {name: LATCH_ADR (U150 - R150A), src: 'schematic A4000T Rev 4, page 3'}
 Net-(R150B-2): {name: _LLDS (U150 - R150B), src: 'schematic A4000T Rev 4, page 3'}

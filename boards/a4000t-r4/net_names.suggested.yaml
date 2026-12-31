@@ -7,8 +7,8 @@
 # two bounding parts cannot be told: candidates listed), disagree (readings differ: all listed, nothing suggested).
 # A signal on two or more nets (split by a series part) is named per net "[signal] ([from] - [to])", the parts bounding
 # that net: the series part shared with the other nets of that signal, and the chip or connector at the other end.
-# Readings: 1 agreed, 0 needs ends, 0 disagree; 380 tool-named nets have no reading.
-# Check of the sheet against this board: its readings agree with the board's own named nets at 607 of 609 pins.
+# Readings: 2 agreed, 0 needs ends, 0 disagree; 380 tool-named nets have no reading.
+# Check of the sheet against this board: its readings agree with the board's own named nets at 607 of 608 pins.
 Net-(CN754-11):
   status: agreed
   signal: +5V
@@ -23,3 +23,15 @@ Net-(CN754-11):
     y: 622.72
   split_with:
   - +5V
+Net-(R103H-1):
+  status: agreed
+  signal: CPUCLKC
+  suggest: CPUCLKC
+  pages:
+  - 11
+  evidence:
+  - pin: U600.41
+    name: CPUCLKC
+    page: 11
+    x: 286.76
+    y: 480.88

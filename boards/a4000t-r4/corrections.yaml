@@ -6,3 +6,6 @@ U103.8: {was: GROUND, src: 'schematic A4000T Rev 4, page 2'}
 # D161 pin 2 goes to fuse F161, and +12V_USER starts on the fuse's other side; the netlist named the diode's side too,
 # so the fuse showed both ends on one signal.
 D161.2: {was: +12V_USER, src: 'schematic A4000T Rev 4, page 4'}
+# U600 pin 41, the SCSI chip's clock, comes from U103 pin 12 through R103H; the netlist put it on CPUCLKA, which R103A
+# feeds, and R103H pin 1 took the name with it. Page 2 has R103H on CPUCLKC as well.
+U600.41: {was: CPUCLKA, src: 'schematic A4000T Rev 4, page 11'}
