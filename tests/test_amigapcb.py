@@ -585,3 +585,32 @@ def test_a_hole_on_the_edge_of_a_clearance_does_not_bear_a_correction_out(tmp_pa
     vcc = ([BORDER], [clear(1, 2), clear(2, 2), clear(3, 2), clear(1.035, 1, 10)])
     with pytest.raises(amigapcb_board.BoardError, match='U1.1: a hole on its copper'):
         amigapcb_board.convert(plane_board(tmp_path, vcc, parts=parts), META, fix={('U1', '1'): {'was': 'G', 'src': SRC}})
+
+# A part listed on the wrong side of the board (A1200 Rev 2B C2A, C16B, R247 ...; A4000 Rev 2 C211B): C1 is listed on
+# top, where its pin 1 lies on a B track and pin 2 on nothing; on the bottom each pin is exactly on a pad of its own.
+def two_sided(tmp_path, parts, bot_pads, top_pads=()):
+    more = {f'U{k}': ('TOP', {'1': (k, 4, ''), '2': (k, 5, '')}) for k in range(3, 10)}   # enough parts in place to line the board up
+    p = board(tmp_path, dict(PARTS, **more, **parts), WIRES, [flash(*q) for q in PINS] + [flash(k, y) for k in range(3, 10) for y in (4, 5)] + [flash(*q) for q in top_pads])
+    f = os.path.join(os.path.dirname(p), 'layers', 'BOT.json'); d = json.load(open(f))
+    d['data']['layer']['flashes'] += [flash(*q) for q in bot_pads]; open(f, 'w').write(json.dumps(d))
+    return amigapcb_board.convert(p, META)
+C1 = {'C1': ('TOP', {'1': (1.5, 2, 'A'), '2': (1.5, 3, '')})}   # pin 1 crosses the B track on top
+
+def test_a_part_whose_pads_are_all_on_the_other_side_is_put_there(tmp_path):
+    d = two_sided(tmp_path, C1, [(1.5, 2), (1.5, 3)])
+    assert d['other_side'] == ['C1'] and next(p for p in d['parts'] if p[0] == 'C1')[2] == 1
+    assert nets(d)['C1', '1'] == 'A' and nets(d)['U1', '2'] == 'B'   # off the B track, its own name stands
+
+def test_a_part_with_one_pin_on_a_pad_of_its_own_side_stays(tmp_path):
+    d = two_sided(tmp_path, C1, [(1.5, 2), (1.5, 3)], top_pads=[(1.5, 3)])
+    assert 'other_side' not in d and nets(d)['C1', '1'] is None
+
+def test_a_part_with_a_pin_on_no_pad_of_the_other_side_stays(tmp_path):
+    assert 'other_side' not in two_sided(tmp_path, C1, [(1.5, 2)])
+
+def test_pads_that_another_part_stands_on_are_not_taken(tmp_path):
+    parts = dict(C1, C2=('BOT', {'1': (1.5, 2, 'A'), '2': (1.5, 3, '')}))
+    assert 'other_side' not in two_sided(tmp_path, parts, [(1.5, 2), (1.5, 3)])
+
+def test_a_one_pin_mark_is_not_moved_across(tmp_path):
+    assert 'other_side' not in two_sided(tmp_path, {'F1': ('TOP', {'1': (1.5, 3, '')})}, [(1.5, 3)])

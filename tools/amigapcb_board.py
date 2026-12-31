@@ -237,6 +237,21 @@ def _read(parts_path, bid, fix=None):
                 fixed.append((len(pins), f['was'], f['src'])); nm = ''
             pins.append((ref, str(pn), x, y, holes.near(x, y, 0.2) is not None, side, nm))
             node.append('' if f is not None else str(p.get('node') or '').strip())
+    # A part listed on the wrong side of the board (A1200 Rev 2B: C2A, C16B, C211B, C211C, C248, R247, R901, R954C;
+    # A4000 Rev 2: C211B): no pin of it lies on a pad of the side it is listed on, and every pin lies exactly on a pad of
+    # the other side that no other part stands on. It was read against whatever copper happened to run under it. Two
+    # surface pins or more, each on a pad of its own; anything less clear stays where the data has it.
+    across = []
+    by_ref = collections.defaultdict(list)
+    for i, p in enumerate(pins): by_ref[p[0]].append(i)
+    stands = {s: _Grid([(p[2], p[3], p[0]) for p in pins if p[4] or p[5] == s]) for s in (0, 1)}
+    for ref, L in by_ref.items():
+        s = pins[L[0]][5]; own, far = (pads_at['BOT'], pads_at['TOP']) if s else (pads_at['TOP'], pads_at['BOT'])
+        if len(L) < 2 or any(pins[i][4] or own.near(pins[i][2], pins[i][3], 0.15) for i in L): continue
+        hit = [far.near(pins[i][2], pins[i][3], 0.05) for i in L]
+        if None in hit or len({(h[0], h[1]) for h in hit}) < len(L) or any(stands[1 - s].near(h[0], h[1], max(h[2][1:3]) / 2) for h in hit): continue
+        for i in L: pins[i] = pins[i][:5] + (1 - s,) + pins[i][6:]
+        comps[ref] = dict(comps[ref], layer='TOP' if s else 'BOT'); across.append(ref)
     gone = sorted(f'{r}.{n}' for r, n in set(fix or {}) - {(pins[i][0], pins[i][1]) for i, _, _ in fixed})
     if gone: raise BoardError(f'corrections for pins the board does not have: {", ".join(gone)}')
     # Card-edge connectors (the A600's P9, the A1200 Rev 1D.1's and CD32's P1): the parts list puts two pins at every
@@ -254,7 +269,7 @@ def _read(parts_path, bid, fix=None):
     if on < 0.85 * len(pins):
         raise BoardError(f'only {on} of {len(pins)} pins lie on a pad in the copper: the parts and layers do not line up')
     print(bid, f'pins lined up with the copper at ({ox:.2f}, {oy:.2f}) mm: {on} of {len(pins)} on a flashed pad')
-    return comps, layers, flashes, pins, node, holes, pads_at, on, moved, edge, fixed
+    return comps, layers, flashes, pins, node, holes, pads_at, on, moved, edge, fixed, across
 
 def _holes(pins, flashes):
     """The drilled holes the planes can reach: through-hole pins ('pin', i) and the vias no pin uses ('via', i), as
@@ -278,7 +293,7 @@ def plane_check(parts_path, px=0.03175):
     region carrying it], 'missed': {name: {reason: count}}, 'same_art': bool}}. Pins are 'REF.PIN'; '' is no name.
     The missed counts are for the through-hole pins carrying the main region's most common name that the tracing does
     not join to it: 'clearance' (the hole lies in one), 'edge' (partly in one), 'island' (in another region)."""
-    comps, layers, flashes, pins, node, holes, pads_at, on, _, _, _ = _read(parts_path, os.path.basename(os.path.dirname(parts_path)))
+    comps, layers, flashes, pins, node, holes, pads_at, on, *_ = _read(parts_path, os.path.basename(os.path.dirname(parts_path)))
     hl = _holes(pins, flashes)[0]
     same = all(n in layers for n in PLANES) and _art(layers['VCC']) == _art(layers['GND'])
     out = {}
@@ -302,7 +317,7 @@ def convert(parts_path, meta, px=0.03175, sheet=None, settle=False, fix=None, pr
     probe: a dict that takes the pins and the copper joining them as read here (tools/board_checks.py)."""
     import numpy as np, scipy.ndimage as nd
     folder = os.path.dirname(parts_path)
-    comps, layers, flashes, pins, node, holes, pads_at, on, moved, edge, fixed = _read(parts_path, meta['id'], fix)
+    comps, layers, flashes, pins, node, holes, pads_at, on, moved, edge, fixed, across = _read(parts_path, meta['id'], fix)
     # The area to draw: every layer's artwork, plus a margin.
     bx = [L.box() for n, L in layers.items() if n in SIGNAL and L.box()]
     box = (min(b[0] for b in bx) - 1, min(b[1] for b in bx) - 1, max(b[2] for b in bx) + 1, max(b[3] for b in bx) + 1)
@@ -614,6 +629,7 @@ def convert(parts_path, meta, px=0.03175, sheet=None, settle=False, fix=None, pr
     screen = [_silk.check_box(_silk.items(layers[n], lambda x, y: (x * 100, -y * 100)), obox)[0] if n in layers else [] for n in ('SST', 'SSB')]
     if screen[0] or screen[1]: d['silkscreen'] = [_silk.pack(x) for x in screen]; d['silkscreen_from'] = ' and '.join(n for n in ('SST', 'SSB') if n in layers) + ' layers from amigapcb_data'
     if moved: d['moved'] = [[ref, q(dx), q(-dy)] for ref, (dx, dy) in sorted(moved.items())]   # parts put back on their holes
+    if across: d['other_side'] = sorted(across)   # parts listed on the wrong side, put on the side their pads are on
     if corrected: d['corrected'] = corrected   # pins a wrong netlist name was taken off: [ref, pin, the name, src]
     if disputed: d['disputed'] = disputed
     if from_sheet: d['from_sheet'] = from_sheet
@@ -624,6 +640,7 @@ def convert(parts_path, meta, px=0.03175, sheet=None, settle=False, fix=None, pr
           f'{by_node} pins connected by an unnamed netlist node; '
           f'{sum(getattr(layers[n], "strays", 0) for n in SIGNAL if n in layers)} stray pads on a size change left out of the copper; '
           f'{len(moved)} parts moved one pin step onto their holes {sorted(moved)}; '
+          f'{len(across)} parts put on the side their pads are on {sorted(across)}; '
           f'{len(corrected)} wrong netlist names taken off their pins {[f"{a}.{b}" for a, b, *_ in corrected]}'
           + ''.join(f'; card-edge {ref}: ' + ('the faces of its pins not told by the netlist, no copper taken' if w is None else f'pin {pins[edge[ref][0][w]][1]} and its like on top, pin {pins[edge[ref][0][1 - w]][1]} and its like on the bottom') for ref, w in sorted(faces.items()))
           + (f'; {shorted} copper regions joining both planes, left without a net' if shorted else '')

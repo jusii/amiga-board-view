@@ -35,6 +35,8 @@ export interface BoardData {
   exposed?: [number[][], number[][]]
   /** Parts the reader moved one pin step onto their drill holes: [ref, dx, dy] in 0.01 mm. Chris's boards. */
   moved?: [string, number, number][]
+  /** Parts the data lists on the wrong side, put on the side their pads are on. Chris's boards. */
+  other_side?: string[]
   /** Pins whose netlist name their copper contradicts: [ref, pin, netlist name, the copper's net or -1]. Chris's boards. */
   disputed?: Dispute[]
   /** Disputed pins the schematic settled, now on their net: [ref, pin, page (0-based), x, y], x and y the pin stub's outer end in PDF points, y down. */
