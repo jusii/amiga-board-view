@@ -28,6 +28,7 @@ jobs:
         with:
           path: sources
           key: sources-${{ hashFiles('boards/*/board.yaml', 'schematics.yaml') }}
+          restore-keys: sources-   # the last one: a site that is down then only matters for what is new
       - name: Poppler, to read the schematic PDFs' text
         run: sudo apt-get update -q && sudo apt-get install -y -q poppler-utils
       - run: pip install -r requirements.txt

@@ -396,6 +396,9 @@ Owner: "reserve an area for onscreen multimeter readings, ie a block that is sta
 - A plugin goes in a file of its own, loaded when asked for. The limit on `index.html` in `tests/test_build.py` only guards against board data getting in; it went from 400 to 440 KB.
 - Next ideas: readings of a known good board beside yours, a mark for a part that runs hot, reset lines as a round.
 
+## Sources in CI (1 January 2027)
+reamiga.info, which 15 boards take a file from, was down when the Blizzard was merged, and the production run stopped there: a new board changes the cache key, so everything was fetched again. CI now starts from the last cache (`restore-keys`), and `tools/fetch_sources.py` checks each source against its pin: a repository by its HEAD, a zip by the SHA-256 noted in `sources/.pins/`. A zip folder from before that note is taken as it is.
+
 ## Backlog (Stefan's ideas, in the order given)
 - Parts lists pulled from the schematic PDFs.
 - An MCP server (18 December 2026, owner: "add mcp server capability - so you can ask about some fault and get answers that could be the cause of the problem, or what to check. Use the latest MCP features"): built 22 December 2026, `https://amigainfo.com/mcp`, read-only, no login. Design in `docs/superpowers/specs/2026-12-22-mcp-server-design.md`.

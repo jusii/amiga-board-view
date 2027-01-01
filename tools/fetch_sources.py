@@ -25,9 +25,22 @@ def unpack(data, d):
                 os.makedirs(os.path.dirname(out), exist_ok=True)
                 with open(out, 'wb') as f: f.write(body)
 
+def _head(d):
+    r = subprocess.run(['git', '-C', d, 'rev-parse', '--show-toplevel', 'HEAD'], capture_output=True, text=True).stdout.split('\n')
+    return r[1] if len(r) > 1 and os.path.realpath(r[0]) == os.path.realpath(d) else None   # not the HEAD of a repository around it
+
 def fetch(s):
+    """Fetch one source unless it is there at its pin. CI starts from the last cache, which may hold an older pin."""
     d = os.path.join(R, 'sources', s['name'])
-    if os.path.exists(d): print(s['name'], 'already present'); return
+    pin = os.path.join(R, 'sources', '.pins', s['name'])   # the SHA-256 of the zip a folder was unpacked from
+    if os.path.exists(d):
+        if 'sha256' in s: old = open(pin).read().strip() if os.path.exists(pin) else s['sha256']   # fetched before pins were noted: taken as it is
+        else: old = _head(d)
+        if old == s.get('sha256', s.get('commit')): print(s['name'], 'already present'); return
+        if 'sha256' not in s:
+            try: git(d, 'fetch', '-q', '--depth', '1', s['url'], s['commit']); git(d, 'checkout', '-q', 'FETCH_HEAD')   # stops, and changes nothing, on local edits
+            except subprocess.CalledProcessError as e: sys.exit(f'{s["name"]} is at {old}, not at its pin {s["commit"]}, and could not be moved there: {(e.stderr or "").strip()}')
+            print(s['name'], 'moved to its new pin'); return
     if 'sha256' in s:
         data = download(s['url'])
         got = hashlib.sha256(data).hexdigest()
@@ -37,7 +50,9 @@ def fetch(s):
         try: unpack(data, part)
         except (ValueError, zipfile.BadZipFile) as e: shutil.rmtree(part, ignore_errors=True); sys.exit(f'{s["name"]}: {e}')
         except BaseException: shutil.rmtree(part, ignore_errors=True); raise
-        os.replace(part, d)
+        shutil.rmtree(d, ignore_errors=True); os.replace(part, d)
+        os.makedirs(os.path.dirname(pin), exist_ok=True)
+        with open(pin, 'w') as f: f.write(s['sha256'])
         print(s['name'], 'fetched'); return
     try:
         os.makedirs(d); git(d, 'init', '-q'); git(d, 'remote', 'add', 'origin', s['url'])
