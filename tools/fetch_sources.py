@@ -8,8 +8,22 @@ from manifest import load_boards, ManifestError
 def git(d, *a):
     subprocess.run(['git', '-C', d, *a], check=True, capture_output=True, text=True)
 
+# Copies of zips whose own site is often down, with their author's credit and terms: a release of this project on GitHub.
+BACKUP = 'https://github.com/stefanskotte/amiga-board-view/releases/download/source-backup/'
+
 def download(url):
-    with urllib.request.urlopen(url, timeout=300) as r: return r.read()
+    with urllib.request.urlopen(url, timeout=60) as r: return r.read()
+
+def pinned(s):
+    """The zip with the SHA-256 the manifest pins: from its own site, or the backup copy when that fails."""
+    why = []
+    for url in (s['url'], BACKUP + s['url'].rsplit('/', 1)[1]):
+        try: data = download(url)
+        except OSError as e: why.append(f'{url}: {e}'); continue
+        got = hashlib.sha256(data).hexdigest()
+        if got == s['sha256']: return data
+        why.append(f'{url} has sha256 {got}, the manifest pins {s["sha256"]}')
+    sys.exit(f'{s["name"]}: ' + '; '.join(why))
 
 def unpack(data, d):
     """Unpack a zip into d, and every zip inside it into a folder named after it. Nothing may land outside d."""
@@ -42,9 +56,7 @@ def fetch(s):
             except subprocess.CalledProcessError as e: sys.exit(f'{s["name"]} is at {old}, not at its pin {s["commit"]}, and could not be moved there: {(e.stderr or "").strip()}')
             print(s['name'], 'moved to its new pin'); return
     if 'sha256' in s:
-        data = download(s['url'])
-        got = hashlib.sha256(data).hexdigest()
-        if got != s['sha256']: sys.exit(f'{s["name"]}: {s["url"]} has sha256 {got}, the manifest pins {s["sha256"]}')
+        data = pinned(s)
         part = d + '.part'   # unpacked beside it and renamed when whole, so a stopped unpack never looks fetched
         shutil.rmtree(part, ignore_errors=True)
         try: unpack(data, part)

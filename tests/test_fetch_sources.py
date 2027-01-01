@@ -25,10 +25,24 @@ def test_a_zip_with_a_new_pin_is_fetched_again_and_kept_if_that_fails(root, monk
     one, two = zipped('one'), zipped('two')
     monkeypatch.setattr(F, 'download', lambda url: one); F.fetch(source(one))
     monkeypatch.setattr(F, 'download', down)
-    with pytest.raises(OSError): F.fetch(source(two))
+    with pytest.raises(SystemExit): F.fetch(source(two))
     assert (root / 'sources/z/a.txt').read_text() == 'one'
     monkeypatch.setattr(F, 'download', lambda url: two); F.fetch(source(two))
     assert (root / 'sources/z/a.txt').read_text() == 'two'
+
+def test_the_backup_copy_is_used_when_the_site_fails_and_only_at_the_pin(root, monkeypatch):
+    one, two = zipped('one'), zipped('two')
+    def site(copy, own=None):
+        def get(url):
+            if url.startswith(F.BACKUP): assert url == F.BACKUP + 'z.zip'; return copy
+            if own is None: raise OSError('the site is down')
+            return own
+        monkeypatch.setattr(F, 'download', get)
+    site(two)
+    with pytest.raises(SystemExit): F.fetch(source(one))   # a copy that is not the pinned file
+    assert not (root / 'sources/z').exists()
+    site(one); F.fetch(source(one)); assert (root / 'sources/z/a.txt').read_text() == 'one'
+    site(two, own=one); F.fetch(source(two)); assert (root / 'sources/z/a.txt').read_text() == 'two'   # the site has another file than the pin
 
 def test_a_repository_moves_to_a_new_pin_but_never_over_local_edits(root):
     up = root / 'up'; up.mkdir()

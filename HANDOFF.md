@@ -399,6 +399,8 @@ Owner: "reserve an area for onscreen multimeter readings, ie a block that is sta
 ## Sources in CI (1 January 2027)
 reamiga.info, which 15 boards take a file from, was down when the Blizzard was merged, and the production run stopped there: a new board changes the cache key, so everything was fetched again. CI now starts from the last cache (`restore-keys`), and `tools/fetch_sources.py` checks each source against its pin: a repository by its HEAD, a zip by the SHA-256 noted in `sources/.pins/`. A zip folder from before that note is taken as it is.
 
+The owner approved a backup the same day: the release `source-backup` on this repository holds copies of his zips, with his credit and terms, and is used when his site fails or has another file than the pin. Only a file with the pinned SHA-256 is accepted from either. Four are still missing, because the site went down before they could be copied whole: ReAmiga3000.zip, ReAmiga3000Rev13.zip, ReAmiga3000Rev14.zip and ReAmiga3000TH.zip. Add them, and their lines in the release's `SHA256SUMS.txt`, when the site answers.
+
 ## Backlog (Stefan's ideas, in the order given)
 - Parts lists pulled from the schematic PDFs.
 - An MCP server (18 December 2026, owner: "add mcp server capability - so you can ask about some fault and get answers that could be the cause of the problem, or what to check. Use the latest MCP features"): built 22 December 2026, `https://amigainfo.com/mcp`, read-only, no login. Design in `docs/superpowers/specs/2026-12-22-mcp-server-design.md`.
