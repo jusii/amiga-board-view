@@ -18,6 +18,8 @@ export interface PanelActions {
   /** Is there a note on this part (or this pin of it)? */
   /** Whether a part or pin has a note, and its status if it has one. */
   noted?(ref: string, pin?: string): boolean | Status
+  /** What was measured on a pin, in a few words, or ''. */
+  reading?(ref: string, pin: string): string
   /** Write or edit the note on a pin. */
   notePin?(o: PartM, d: PadM): void
   /** Where a signal is on the schematic, if one is linked. */
@@ -406,6 +408,7 @@ function pinRow(m: Model, p: PartM, d: PadM, colour: string | undefined, cur: bo
   if (colour) a.append(swatch(colour))
   a.append(el('b', '', d.n + ' '), netLabel(m, d.net, true))   // short: the row's end already says where it goes
   { const v = act.noted?.(p.ref, d.n); if (v) a.append(nmark(v)) }
+  { const v = act.reading?.(p.ref, d.n); if (v) { const t = el('span', 'mtv', v); t.title = 'Your meter reading'; a.append(t) } }
   r.append(a, b); r.dataset.n = d.n; r.onclick = () => act.pin(p, d)
   if (cur) { r.classList.add('cur'); r.setAttribute('aria-current', 'true'); r.setAttribute('aria-expanded', 'true') }
   box.append(r)

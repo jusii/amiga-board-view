@@ -6,12 +6,13 @@
 import { MAX_NAME, MAX_NOTES, newId, notesKey, readOverlay, type KV, type Overlay } from './notes'
 import { readPcb, type PcbColours } from './pcb'
 import { buildKey, type Ticks } from './progress'
+import { readReadings, readingsKey, type ReadingSet } from './readings'
 
 export const FORMAT = 'amiga-board-view-project', VERSION = 2   // 2 (19 December 2026): notes may have a status; 1 is still read
 export const MAX_PROJECT_FILE = 5_000_000, MAX_OVERLAYS = 50, MAX_TICKS = 20_000, MAX_SIGNALS = 8, MAX_PNAME = 80, MAX_SIGNAL = 200
 const LIST = 'abv-projects'
 const NOT_PROJECT = 'This is not an Amiga Board View project file (.abv).'
-const KNOWN = new Set(['format', 'version', 'app', 'saved', 'name', 'board', 'notes', 'build', 'followed', 'view', 'pcb'])
+const KNOWN = new Set(['format', 'version', 'app', 'saved', 'name', 'board', 'notes', 'build', 'followed', 'view', 'pcb', 'readings'])
 const UNSAFE = new Set(['__proto__', 'constructor', 'prototype'])
 
 /** Where the project was left: 2D or 3D, the side, the zoom (k) and the board point at the middle of the view, the mode. */
@@ -26,6 +27,8 @@ export interface ProjectData {
   name: string; board: string
   notes: { active: string; overlays: Overlay[] }
   build: Ticks
+  /** Meter readings (readings.ts). */
+  readings?: ReadingSet
   followed?: Followed; view?: ProjectView
   /** The board's colours, when they are not the theme's. */
   pcb?: PcbColours
@@ -74,9 +77,10 @@ export function writeProject(d: ProjectData, now = Date.now()): string {
   Object.assign(f, {
     format: FORMAT, version: VERSION, app: 'Amiga Board View', saved: new Date(now).toISOString(), name: d.name, board: d.board,
     notes: d.notes, build: d.build, ...d.followed ? { followed: d.followed } : {}, ...d.view ? { view: d.view } : {}, ...d.pcb ? { pcb: d.pcb } : {},
+    ...d.readings && Object.keys(d.readings).length ? { readings: d.readings } : {},
   })
   // the known keys first, for anyone who opens the file in an editor
-  const order = ['format', 'version', 'app', 'saved', 'name', 'board', 'followed', 'view', 'pcb', 'build', 'notes']
+  const order = ['format', 'version', 'app', 'saved', 'name', 'board', 'followed', 'view', 'pcb', 'build', 'notes', 'readings']
   const out: Record<string, unknown> = {}
   for (const k of order) if (k in f) out[k] = f[k]
   for (const k of Object.keys(f)) if (!(k in out)) out[k] = f[k]
@@ -95,7 +99,7 @@ export function readProject(text: string, boards: string[]): ProjectData {
   if (!boards.includes(board)) throw new Error(`This project is for board ${board.slice(0, MAX_NAME) || '(none given)'}, which is not one this viewer has.`)
   const extra: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(f)) if (!KNOWN.has(k) && !UNSAFE.has(k)) extra[k] = v
-  return { name: cleanName(f.name) || 'Opened project', board, notes: readNotes(f.notes), build: readTicks(f.build), followed: readFollowed(f.followed), view: readView(f.view), pcb: readPcb(f.pcb), extra }
+  return { name: cleanName(f.name) || 'Opened project', board, notes: readNotes(f.notes), build: readTicks(f.build), followed: readFollowed(f.followed), view: readView(f.view), pcb: readPcb(f.pcb), readings: readReadings(f.readings), extra }
 }
 
 /** name, or name (2), (3)... when it is taken (case does not matter). */
@@ -153,7 +157,7 @@ export class Projects {
       for (const b of boards) {
         if (s.projects.some(p => p.board === b.id && p.scope === '')) continue
         let has = false
-        try { has = !!this.kv.getItem(notesKey(b.id, '')) || !!this.kv.getItem(buildKey(b.id, '')) } catch { /* none */ }
+        try { has = [notesKey, buildKey, readingsKey].some(k => !!this.kv.getItem(k(b.id, ''))) } catch { /* none */ }
         if (has) s.projects.push(this.defaultOf(b.id, b.name, s))
       }
     })
@@ -189,7 +193,7 @@ export class Projects {
   remove(id: string) {
     this.change(s => {
       const p = s.projects.find(x => x.id === id); if (!p) return
-      for (const k of [notesKey(p.board, p.scope), buildKey(p.board, p.scope)]) try { if (this.kv.removeItem) this.kv.removeItem(k); else this.kv.setItem(k, '') } catch { /* gone with the list entry */ }
+      for (const k of [notesKey, buildKey, readingsKey].map(f => f(p.board, p.scope))) try { if (this.kv.removeItem) this.kv.removeItem(k); else this.kv.setItem(k, '') } catch { /* gone with the list entry */ }
       s.projects = s.projects.filter(x => x !== p)
       if (s.last[p.board] === id) delete s.last[p.board]
       if (s.current === id) s.current = ''
@@ -210,6 +214,7 @@ export class Projects {
     try {
       if (d.notes.overlays.length) this.kv.setItem(notesKey(p.board, p.scope), JSON.stringify({ active: d.notes.active, overlays: d.notes.overlays, gone: {} }))
       if (Object.keys(d.build).length) this.kv.setItem(buildKey(p.board, p.scope), JSON.stringify({ format: 1, board: p.board, at: d.build }))
+      if (d.readings && Object.keys(d.readings).length) this.kv.setItem(readingsKey(p.board, p.scope), JSON.stringify({ format: 1, board: p.board, at: d.readings }))
     } catch { this.remove(p.id); throw new Error('This browser has no room to keep the project. Delete a project you no longer need and try again.') }
     return p
   }
@@ -217,7 +222,7 @@ export class Projects {
   dataOf(id: string): ProjectData | undefined {
     const p = this.get(id); if (!p) return undefined
     const parse = (k: string) => { try { const t = this.kv.getItem(k); return t ? JSON.parse(t) : null } catch { return null } }
-    const st = parse(buildKey(p.board, p.scope))
-    return { name: p.name, board: p.board, notes: readNotes(parse(notesKey(p.board, p.scope))), build: readTicks(isObj(st) ? st.at : null), followed: p.followed, view: p.view, pcb: p.pcb, extra: p.extra ?? {} }
+    const st = parse(buildKey(p.board, p.scope)), rd = parse(readingsKey(p.board, p.scope))
+    return { name: p.name, board: p.board, notes: readNotes(parse(notesKey(p.board, p.scope))), build: readTicks(isObj(st) ? st.at : null), followed: p.followed, view: p.view, pcb: p.pcb, readings: readReadings(isObj(rd) ? rd.at : null), extra: p.extra ?? {} }
   }
 }

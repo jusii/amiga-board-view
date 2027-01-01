@@ -33,6 +33,8 @@ import { defaultBoard, renderHome } from './home'
 import { HomePreview } from './homepreview'
 import { friendlyOn, joinsText, netLong, netText, refText, setFriendly } from './names'
 import { packWiring, setThroughPref, shared, through, throughPref, type Through } from './through'
+import { MeterUI } from './meterui'
+import { readingsKey } from './readings'
 import { MAX_PROJECT_FILE, Projects, fileName, readProject, writeProject, type ProjectMeta } from './project'
 import { notesKey, where, type Anchor } from './notes'
 import { STEM_2D, STEM_3D, type Flag } from './flags'
@@ -321,7 +323,7 @@ function render() {
 }
 /** The Notes tab and the count on the Notes button. */
 function renderNotes() {
-  agentTab(); chatUi?.refresh()
+  agentTab(); chatUi?.refresh(); renderMeter()
   if (!nui.notes) { $('ncount').textContent = '0'; return }
   const n = nui.count(); $('ncount').textContent = String(n); $('nbtn').title = `Your ${n} note${n === 1 ? '' : 's'} on this board`
   nui.renderTab($('notes')); nui.renderLayers($('nsrcs'))
@@ -349,7 +351,7 @@ const tabNow = (): Tab => !$('notes').hidden ? 'n' : !$('agent').hidden ? 'a' : 
 function setTab(t: Tab) {
   for (const [id, x] of [['tabd', 'd'], ['tabn', 'n'], ['taba', 'a']]) $(id).setAttribute('aria-selected', String(t === x))
   out.hidden = t !== 'd' || mode === 'build'; $('build').hidden = t !== 'd' || mode !== 'build'; $('notes').hidden = t !== 'n'; $('agent').hidden = t !== 'a'
-  $('nbtn').setAttribute('aria-pressed', String(t === 'n' && paneOpen())); $('agentb').setAttribute('aria-pressed', String(t === 'a' && paneOpen())); agentTab()
+  renderMeter(); $('nbtn').setAttribute('aria-pressed', String(t === 'n' && paneOpen())); $('agentb').setAttribute('aria-pressed', String(t === 'a' && paneOpen())); agentTab()
 }
 /** The Agent tab (connect your own agent), in the panel so that it never covers the board; for the board on screen. */
 function agentTab() {
@@ -527,6 +529,20 @@ function choosePin(d: PadM, move: boolean) {
   out.querySelector('.r.cur')?.scrollIntoView({ block: 'nearest' })
   say(`${pinLabel(model, d.n)}${d.net < 0 ? ', no known connection' : ' (' + netLong(model.data, d.net, { ref: d.part.ref, pin: d.n }) + ')'}: connected to ${st.star?.s.dests.length ?? 0} parts.`)
 }
+/** The meter block (meterui.ts), under the details in Repair mode. Going from pin to pin with it follows one signal at a time. */
+let meterNet = -1
+const mui = new MeterUI($('meter'), {
+  model: () => model, part: () => part, pin: () => pinSel, side: () => view.side, changed: () => render(), say: t => say(t), store: () => store(),
+  go: d => {
+    if (!model) return
+    if (meterNet >= 0 && meterNet !== d.net) st.sel = st.sel.filter(s => s.n !== meterNet)
+    meterNet = d.net >= 0 && !st.sel.some(s => s.n === d.net) ? d.net : meterNet === d.net ? meterNet : -1
+    search.value = ''; if (part !== d.part) showPart(d.part)
+    if (pinSel !== d) choosePin(d, true); else go(d.part, d)
+  },
+})
+function renderMeter() { const on = !!model && !atHome() && !solo && mode === 'repair' && tabNow() === 'd'; $('meter').hidden = !on; if (on) mui.render() }
+addEventListener('storage', e => { if (mui.readings && e.key === mui.readings.key) { mui.readings.reload(); render() } })   // another tab measured on this board
 const refocus = (sel: string) => out.querySelector<HTMLElement>(sel)?.focus()
 const actions: PanelActions = {
   go, toggle, openPart, pair: setMate,
@@ -538,6 +554,7 @@ const actions: PanelActions = {
   allRows: () => { allRows = true; render(); refocus('#out .r.st:nth-of-type(13)') },
   hot: o => { if (st.star && st.star.hot !== o) { st.star.hot = o; draw() } },
   pairView: v => { pairView = v; render(); draw(); refocus(`#out [data-pv="${v}"]`); say(PAIR_SAY[v]) },
+  reading: (ref, pin) => mui.short(ref, pin),
   noted: (ref, pin) => { const h = nui.on(pin == null ? { kind: 'part', part: ref } : { kind: 'pin', part: ref, pin }); return h ? h[0].status ?? true : false },
   notePin: (o, d) => nui.quick(null, {}, { kind: 'pin', part: o.ref, pin: d.n }),
   openSignal: n => { openN = n; render(); out.querySelector<HTMLElement>(`.pill[data-n="${n}"] .pb`)?.focus(); say(`${model ? netLong(model.data, n) : ''}: ${pinCount(model!, model!.nets[n].pins.length)}.`) },
@@ -616,7 +633,7 @@ const projSel = $<HTMLSelectElement>('proj')
 /** Work in project p on the board that is open: its notes, its ticks, its "through series parts" setting. */
 function useProject(p: ProjectMeta) {
   proj = p; projects.setCurrent(p.id)
-  nui.open(p.board, p.scope); if (model) build.open(p.board, model, p.scope)
+  nui.open(p.board, p.scope); mui.use(p.board, p.scope); if (model) build.open(p.board, model, p.scope)
   thruPref = p.followed?.through ?? throughPref(store())
   applyPcb(p.pcb, recolourSignals); renderProjects()   // whoever calls draws next
 }
@@ -689,7 +706,7 @@ async function backToPlace(r: resume.Resume) {
 }
 addEventListener('storage', e => { if (e.key === 'abv-projects') { renderProjects(); applyPcb(proj?.pcb, onTheme) } })   // another tab made, renamed or deleted one
 /** Does a board's default project hold anything? Only then is it listed (every board opened has one). */
-const holds = (p: ProjectMeta) => { if (p.pcb) return true; try { const kv = store(); return !!kv?.getItem(notesKey(p.board, p.scope)) || !!kv?.getItem(buildKey(p.board, p.scope)) } catch { return false } }
+const holds = (p: ProjectMeta) => { if (p.pcb) return true; try { const kv = store(); return !!kv?.getItem(notesKey(p.board, p.scope)) || !!kv?.getItem(buildKey(p.board, p.scope)) || !!kv?.getItem(readingsKey(p.board, p.scope)) } catch { return false } }
 /** The board colour controls (More menu): what the open project has, or the theme's. Off without an open board. */
 const pcbSel = $<HTMLSelectElement>('pcb')
 pcbSel.add(new Option('From the theme', '')); for (const [id, name] of PCBS) pcbSel.add(new Option(name, id)); pcbSel.add(new Option('My colours', 'own'))
@@ -1241,7 +1258,8 @@ addEventListener('keydown', e => {
     if (e.key === '[' || e.key === ']') return build.step(e.key === ']' ? 1 : -1)
     if (e.key === 'Escape' && build.group && !tip.classList.contains('card')) return build.openGroup(null)
   }
-  if (e.key === 'f') setSide(view.side ? 0 : 1)
+  if (e.key === 'm' && mode === 'repair') { e.preventDefault(); showPane('d'); mui.toggle(true) }
+  else if (e.key === 'f') setSide(view.side ? 0 : 1)
   else if (e.key === '0') fit()
   else if (e.key === '+' || e.key === '=') zoom(view.W / 2, view.H / 2, 1.4)
   else if (e.key === '-' || e.key === '_') zoom(view.W / 2, view.H / 2, 1 / 1.4)

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { Readings } from './readings'
 import { Notes } from './notes'
 import { Progress } from './progress'
 import { FORMAT, MAX_PROJECT_FILE, Projects, fileName, readProject, uniqueName, writeProject, type ProjectData } from './project'
@@ -138,6 +139,12 @@ describe('names', () => {
 })
 
 describe('project list', () => {
+  it('keeps meter readings with the project, in its file and when it is deleted', () => {
+    const m = new Map<string, string>(), kv = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) }
+    const ps = new Projects(kv), p = ps.create('Bench', 'a4000'); new Readings('a4000', kv, p.scope).set('U1', '5', 'v', 4.9)
+    const text = writeProject(ps.dataOf(p.id)!), q = ps.add(readProject(text, ['a4000']))
+    expect(new Readings('a4000', kv, q.scope).get('U1', '5', 'v')?.v).toBe(4.9); ps.remove(q.id); expect(new Readings('a4000', kv, q.scope).count).toBe(0); expect(new Readings('a4000', kv, p.scope).count).toBe(1)
+  })
   it('turns notes and ticks stored today into a default project per board, without moving them', () => {
     const kv = mem()
     const n = new Notes('a1200', kv); n.save({ id: 'x', at: { kind: 'part', part: 'U1' }, text: 'old note', t: 1 })
@@ -188,11 +195,11 @@ describe('project list', () => {
   })
   it('saving reads back what the project stored, with its unknown keys', () => {
     const kv = mem(), P = new Projects(kv)
-    const f = JSON.parse(writeProject(sample())); f.readings = { R1: 5 }
+    const f = JSON.parse(writeProject(sample())); f.measured = { R1: 5 }
     const q = P.add(readProject(JSON.stringify(f), BOARDS))
     P.update(q.id, { view: { dim: '2d', side: 0, k: 1, x: 5, y: 6, mode: 'build' } })
     const back = JSON.parse(writeProject(P.dataOf(q.id)!))
-    expect(back.readings).toEqual({ R1: 5 }); expect(back.view.mode).toBe('build'); expect(back.build.C1[0]).toBe(1)
+    expect(back.measured).toEqual({ R1: 5 }); expect(back.view.mode).toBe('build'); expect(back.build.C1[0]).toBe(1)
     expect(back.notes.overlays[0].notes[0].text).toBe('reflowed')
   })
   it('a project created in another tab is not lost when this tab saves its view', () => {
