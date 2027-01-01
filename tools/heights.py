@@ -4,7 +4,7 @@ No board in sources/ carries measured heights (the A4000's footprints are anonym
 here is an estimate from the footprint name, the reference prefix and the pad layout. The viewer says so.
 Returns (class, height in mm). Height 0 means nothing stands on the board (mounting holes, test points)."""
 import math, re
-from packages import prefix
+from packages import chip_array, prefix
 
 def _num(fp, key):
     m = re.search(key + r'(\d+(?:\.\d+)?)mm', fp)
@@ -66,6 +66,7 @@ def estimate(ref, fp, pads, w, l):
     # anonymous packages: go by the reference and the pads
     if n <= 1: return ('flat', 0)
     if not th:
+        if chip_array(ref, pads): return ('other', 0.6)
         if n == 2:
             big = max(w, l)
             return ('chip', 0.6 if big <= 2.6 else 1.0 if big <= 4 else 2.0)

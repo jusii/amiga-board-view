@@ -202,5 +202,11 @@
   "model": "opus",
   "questions": 2,
   "without_a_fault": 2
+ },
+ "blizzard-1260": {
+  "date": "2027-01-01",
+  "model": "opus",
+  "questions": 2,
+  "without_a_fault": 2
  }
 }

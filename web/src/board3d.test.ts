@@ -54,6 +54,9 @@ describe('layer stack-up', () => {
     // a four-layer board whose data has only one inner layer: the other is shown, marked as missing, never left out
     expect(copperLayers({ ...fixture, tracks: [[1, [], [], [10, 10, 20, 20, 5], []]] })).toEqual([[0, true], [2, true], [3, false], [1, true]])
     expect(copperLayers({ ...fixture, polys: [[3, 0, [0, 0, 1, 0, 1, 1]]] })).toEqual([[0, true], [2, false], [3, true], [1, true]])
+    // six layers: signals on inner 1 and 4, a plane on inner 2, inner 3 not in the data
+    expect(copperLayers({ ...fixture, tracks: [[1, [], [], [10, 10, 20, 20, 5], [], [], [10, 10, 20, 20, 5]]], polys: [[3, 0, [0, 0, 1, 0, 1, 1]]] }))
+      .toEqual([[0, true], [2, true], [3, true], [4, false], [5, true], [1, true]])
   })
   it('spreads the sheets evenly about the middle, top first (up is negative)', () => {
     expect(stackZ(2, 0, 160)).toEqual([-80, 80])

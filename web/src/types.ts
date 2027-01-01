@@ -4,8 +4,8 @@ export type Pad = [pin: string, x: number, y: number, w: number, h: number, angl
  *  The height is always an estimate (tools/heights.py); 0 means nothing stands on the board. */
 export type Body = [x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, height: number, cls: string, kind?: string, out?: [number, number]]
 export type Part = [ref: string, value: string, side: 0 | 1, pads: Pad[], outlines: number[][], body?: Body]
-/** Per net: [net, top, bottom, inner1, inner2], each layer a flat list of x1,y1,x2,y2,width. */
-export type Track = [number, number[], number[], number[], number[]]
+/** Per net: [net, top, bottom, inner1, inner2], and inner3, inner4 on a six-layer board, each layer a flat list of x1,y1,x2,y2,width. */
+export type Track = [number, number[], number[], number[], number[], ...number[][]]
 export type Via = [x: number, y: number, diameter: number, net: number]
 export type Poly = [layer: number, net: number, points: number[]]
 

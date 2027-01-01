@@ -1,0 +1,6 @@
+# How the resistor arrays are wired inside, from the card's KiCad schematic. The viewer follows a signal through a pack
+# only where its wiring is listed here as adjacent or opposite (tools/packs.py). tests/test_packs.py reads every entry
+# again from the source.
+- refs: [RN1, RN2, RN3, RN4, RN5, RN6, RN7, RN8, RN9]
+  wiring: opposite
+  src: 'KiCad symbol R_Pack4 draws each resistor as its own unit, between pin i and pin 9 - i (1-8, 2-7, 3-6, 4-5); four 0603 resistors in one array'

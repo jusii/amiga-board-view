@@ -254,11 +254,11 @@ function frame(t: number) {
 const opacity = loadOpacity(store())
 let hadScreen: boolean | null = null   // whether the last board opened had a silkscreen (null: none opened yet)
 let hadExposed: boolean | null = null   // and exposed metal
-/** The copper layer switches (Layers > Copper layers), by layer number (0 top, 1 bottom, 2 and 3 inner): all on at first, kept
+/** The copper layer switches (Layers > Copper layers), by layer number (0 top, 1 bottom, 2 to 5 inner): all on at first, kept
  *  from board to board in this visit and never across a reload, like the other layers. */
-const copperOn = [true, true, true, true]
+const copperOn = [true, true, true, true, true, true]
 let boardCopper: number[] = []   // the copper layers this board has (copperLayers: with a four-layer board's inner layer the data lacks)
-const CU_NAME = ['Top', 'Bottom', 'Inner 1', 'Inner 2'], CU_LONG = ['the top copper', 'the bottom copper', 'inner layer 1', 'inner layer 2']
+const CU_NAME = ['Top', 'Bottom', 'Inner 1', 'Inner 2', 'Inner 3', 'Inner 4'], CU_LONG = ['the top copper', 'the bottom copper', 'inner layer 1', 'inner layer 2', 'inner layer 3', 'inner layer 4']
 /** One switch per copper layer the board has, top to bottom. */
 function copperSwitches(d: BoardData) {
   const ls = copperLayers(d); boardCopper = ls.map(([L]) => L)
@@ -271,7 +271,7 @@ function copperSwitches(d: BoardData) {
   }))
 }
 function readLayers() {
-  const copper = boardCopper.length ? [0, 1, 2, 3].map(L => boardCopper.includes(L) && copperOn[L]) : undefined
+  const copper = boardCopper.length ? copperOn.map((_, L) => boardCopper.includes(L) && copperOn[L]) : undefined
   st.layers = { other: checked('oth'), inner: checked('inn'), pour: checked('pou'), silk: checked('sil'), labels: checked('lab'), screen: checked('scr'), exposed: checked('exp'), marks: checked('mrk'), op: opacity, copper }; markLegend(); draw()
 }
 /** Under the Ground and unconnected pins switch, while it is on: the two colours and how many pins each marks on this board. */

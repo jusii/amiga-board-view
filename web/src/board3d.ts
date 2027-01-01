@@ -52,11 +52,15 @@ export function faceUV(v: Viewport, x: number, y: number): [number, number] {
   return [X / v.W, 1 - Y / v.H]
 }
 
+/** How many layer numbers the data uses: 4, or more with more than two inner layers. */
+export const layerCount = (d: BoardData) => Math.max(4, ...new Set(d.tracks.map(t => t.length - 1)), ...new Set(d.polys.map(p => p[0] + 1)))
 /** The copper layers from top to bottom, each with whether the data has copper on it. A board with copper on one inner
- *  layer has two (Amiga boards are two- or four-layer): the other is listed as missing rather than left out. */
+ *  layer has two (Amiga boards are two- or four-layer): the other is listed as missing rather than left out. An
+ *  accelerator can have six: inner layers go in pairs. */
 export function copperLayers(d: BoardData): [number, boolean][] {
   const has = (L: number) => d.tracks.some(t => (t[1 + L] as number[]).length > 0) || d.polys.some(p => p[0] === L)
-  const inner: [number, boolean][] = has(2) || has(3) ? [[2, has(2)], [3, has(3)]] : []
+  let top = 1; const n = layerCount(d); for (let L = 2; L < n; L++) if (has(L)) top = L | 1   // 2 or 3 means both, 4 or 5 all four
+  const inner = Array.from({ length: top - 1 }, (_, i): [number, boolean] => [i + 2, has(i + 2)])
   return [[0, true], ...inner, [1, true]]
 }
 /** Heights (board units, up negative) of n copper sheets pulled apart by `spread` (0..1): together they are the board's

@@ -169,7 +169,7 @@ def test_every_board_with_mask_layers_has_exposed_metal_and_no_pads_in_it():
         assert d['exposed_from'].endswith(m['silk'].get('source', m['layout']['source'])), m['id']
         pads = sum(len(p[3]) for p in d['parts'])
         assert len(top) + len(bottom) < 0.4 * pads, m['id']   # the pads' own openings are gone
-    assert n == 22 and 'exposed' not in B['a500p'] and 'exposed' not in B['a4000-r2']
+    assert n == 23 and 'exposed' not in B['a500p'] and 'exposed' not in B['a4000-r2']
 
 def test_a4770_edge_strip_is_exposed():
     """The A4770 Cheetah's bare strip along its left edge, beside U7, C70 and C3 (a card designer's report: the

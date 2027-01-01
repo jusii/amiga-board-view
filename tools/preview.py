@@ -271,7 +271,7 @@ def make_preview(b, long=LONG):
     if n is not None:
         ref, q = start_pad(b['parts'], n)
         st = f(q[1], q[2])
-        route = [(f(t[L][i], t[L][i + 1]), f(t[L][i + 2], t[L][i + 3])) for t in b['tracks'] if t[0] == n for L in (1, 2, 3, 4) for i in range(0, len(t[L]), 5) if (n, L, t[L][i + 4]) not in fill]
+        route = [(f(t[L][i], t[L][i + 1]), f(t[L][i + 2], t[L][i + 3])) for t in b['tracks'] if t[0] == n for L in range(1, len(t)) for i in range(0, len(t[L]), 5) if (n, L, t[L][i + 4]) not in fill]
         on = sorted({f(x[1], x[2]) for p in b['parts'] for x in p[3] if x[8] == n} - {st}, key=lambda p: (p[1], p[0]))
         out['trace'] = {'net': b['nets'][n], 'ref': ref, 'pin': q[0], 'word': 'pad' if b.get('pin_names') == 'file-order' else 'pin',
                         'more': per_net[n] - 1, 'start': list(st), 'pads': [c for p in on for c in p], 'route': outward(route, st)}

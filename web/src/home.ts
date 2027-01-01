@@ -18,7 +18,7 @@ export function originOf(kind: string): string {
   const k = kind.toLowerCase()
   if (k.startsWith('original commodore')) return 'Commodore original'
   if (k.startsWith('clone')) return 'Clone'
-  if (k.startsWith('open remake') || k.startsWith('replica')) return 'Remake'
+  if (k.startsWith('open remake') || k.startsWith('replica') || k.includes('reverse engineered')) return 'Remake'
   if (k.startsWith('open design')) return 'Open design'
   return ''
 }

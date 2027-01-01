@@ -8,7 +8,7 @@ describe('machineOf', () => {
       ['ReAmiga 1200 Rev 1.7', 'A1200'], ['A1200 Rev 1D.4 clone (John Hertell)', 'A1200'], ['A2000 Rev 6.2', 'A2000'],
       ['A3000 Rev 9.4 (ReAmiga)', 'A3000'], ['ReAmiga 3000TH Rev 1.0', 'A3000'], ['ReAmiga 3000 Rev 1.4', 'A3000'], ['A4000 Rev B', 'A4000'], ['A4000D Rev 2', 'A4000'], ['ReAmiga 4000CR', 'A4000'],
       ['A4000T Rev 4', 'A4000'], ['CD32 Rev 4.1', 'CD32'], ['ReCD32', 'CD32'], ['A2386SX Rev 1.0', 'Expansions'],
-      ['A4092 Rev C', 'Expansions'], ['ReA4091 Rev 4', 'Expansions'], ['ReA4091 Mini', 'Expansions'], ['A3000 daughterboard Rev 9', 'Expansions'],
+      ['A4092 Rev C', 'Expansions'], ['Blizzard 1240/1260', 'Expansions'], ['ReA4091 Rev 4', 'Expansions'], ['ReA4091 Mini', 'Expansions'], ['A3000 daughterboard Rev 9', 'Expansions'],
     ]
     for (const [n, m] of cases) expect(machineOf(n), n).toBe(m)
   })

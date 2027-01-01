@@ -9,7 +9,7 @@ import { DARK, recolour, type Palette } from './theme'
 const css: string = readFileSync(new URL('./app.css', import.meta.url), 'utf8')
 const THEMED: [string, Palette][] = [...css.matchAll(/\[data-theme=(\w+)\]\s*\{([^}]*)\}/g)].map(m => {
   const v = (k: string) => new RegExp(`--b-${k}:\\s*([^;]+);`).exec(m[2])![1].trim()
-  return [m[1], { ...DARK, bg: v('bg'), copper: [v('cu-top'), v('cu-bot'), v('cu-in1'), v('cu-in2')], star: v('star'), hot: v('hot'), mark: v('text'), mask: v('mask'), padTh: v('pad-th'), silk: v('silk'), sel: v('sel').split(',') } as Palette]
+  return [m[1], { ...DARK, bg: v('bg'), copper: [v('cu-top'), v('cu-bot'), v('cu-in1'), v('cu-in2'), v('cu-in3'), v('cu-in4')], star: v('star'), hot: v('hot'), mark: v('text'), mask: v('mask'), padTh: v('pad-th'), silk: v('silk'), sel: v('sel').split(',') } as Palette]
 })
 const far = (a: string, b: string) => { const c = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = c(a), y = c(b); return Math.hypot(...x.map((v, i) => v - y[i])) }
 

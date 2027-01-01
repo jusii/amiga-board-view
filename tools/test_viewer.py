@@ -11,7 +11,7 @@ EXPECT = {'a4000': 5458, 'a500p': 4267, 'a2000': 7674,   # pads checked per boar
           'rea1200-r10': 3845, 'rea1200-r11': 3845, 'rea1200-r12': 3854, 'rea1200-r14': 3872, 'rea1200-r141': 3872, 'rea1200-r15': 4001,
           'rea1200-r17': 4173, 'a1200-clone': 3756, 'rea3000': 10072, 'rea3000th': 8504, 'rea3000-r10': 7588, 'rea3000-r13': 7634, 'rea3000-r14': 7939,
           'rea4000cr': 5620, 'recd32': 2357,
-          'a3000-daughterboard': 2114}
+          'a3000-daughterboard': 2114, 'blizzard-1260': 1773}
 GPL = 'https://www.gnu.org/licenses/gpl-3.0.html'
 SLIDE = "([i, v]) => { const r = document.getElementById(i); r.value = String(v); r.dispatchEvent(new Event('input')) }"
 
@@ -454,7 +454,7 @@ with sync_playwright() as p:
             got = {k: {r: set(ns) for r, ns in v} for k, v in g.evaluate("a => window.__abv.starAll(a)", all_).items()}
             check(f'{bid}: star of every part matches the data ({"with" if all_ else "without"} power)', got == star_py(d, all_))
         if d.get('copper_only'): check(f'{bid}: the inner-plane nets are left out by default', len(d.get('power', [])) >= 1 and d['power'] == d.get('plane_nets'))
-        else: check(f'{bid}: power and ground are named for the board', len(d.get('power', [])) >= 6)
+        else: check(f'{bid}: power and ground are named for the board', len(d.get('power', [])) >= (5 if bid == 'blizzard-1260' else 6))   # the card has five: GND, +5V, +3V3, VCPU, VRTC
 
     # ---- a copper-only board from Sprint-Layout and Gerbers
     g = open_page(b, '#board=rea4000cr&part=U300')
@@ -1977,6 +1977,17 @@ with sync_playwright() as p:
     cg.click('#laybtn')
     cu = cg.evaluate("[...document.querySelectorAll('#cul input')].map(i => [i.id, i.checked, i.parentElement.textContent])")
     check(f'copper layers: one switch per copper layer of the A4000, top to bottom, all on ({cu})', [c[0] for c in cu] == ['cu0', 'cu2', 'cu3', 'cu1'] and all(c[1] for c in cu) and [c[2] for c in cu] == ['Top', 'Inner 1', 'Inner 2', 'Bottom'])
+    # a six-layer board: inner 4 (signals) has its own switch and is drawn; a layer left out would read as 'no connection'
+    sg = open_page(b, '#board=blizzard-1260&signal=VCPU')   # inner 3 holds only supply planes: 2D draws them for a followed signal
+    sg.wait_for_timeout(500); sg.click('#laybtn')
+    su = sg.evaluate("[...document.querySelectorAll('#cul input')].map(i => [i.id, i.checked, i.parentElement.textContent])")
+    check(f'six layers: a switch for each, top to bottom, all on ({su})', [c[0] for c in su] == ['cu0', 'cu2', 'cu3', 'cu4', 'cu5', 'cu1'] and all(c[1] for c in su) and [c[2] for c in su][1:5] == ['Inner 1', 'Inner 2', 'Inner 3', 'Inner 4'])
+    sg.check('#inn')
+    for cid in ('cu4', 'cu5'):
+        sg.wait_for_timeout(500); sg.evaluate(CSNAP, 'on'); sg.uncheck('#' + cid); sg.wait_for_timeout(500); sg.evaluate(CSNAP, 'off'); sg.check('#' + cid); sg.wait_for_timeout(500); sg.evaluate(CSNAP, 'back')
+        gone, back = sg.evaluate(CDIFF, ['on', 'off']), sg.evaluate(CDIFF, ['on', 'back'])
+        check(f'six layers: {cid} off changes the drawing ({gone}) and on again restores it ({back})', gone > 0 and back == 0)
+    sg.close()
     # zoomed in on a long top track away from parts and vias, so its copper fills the middle of the screen
     tt = cg.evaluate("""() => { const a = window.__abv, m = a.model(), d = m.data, P = m.parts.map(p => p.bb), M = 300
       const free = (x, y) => !P.some(b => x > b[0] - M && x < b[2] + M && y > b[1] - M && y < b[3] + M) && !d.vias.some(v => Math.hypot(v[0] - x, v[1] - y) < 200)

@@ -9,7 +9,7 @@ import { drawBuild, type BuildDraw } from './buildview'
 import type { LayerCache } from './layercache'
 import { GND_COLOUR, NC_COLOUR, pinMarks } from './pinmarks'
 import { FULL, type Opacity } from './opacity'
-import { boardRings } from './board3d'
+import { boardRings, layerCount } from './board3d'
 import { onSheet, SHEET } from './pcb'
 import { layerOn, padOn, throughOn, type Copper } from './copper'
 
@@ -65,6 +65,8 @@ interface NetPaths { t: ByWidth[]; poly: [number, Path2D][] }
 interface Screen { pol: number; w: number; p: Path2D }
 interface Paths { bySize: PartM[]; tracks: ByWidth[]; pour: Path2D[]; via: Path2D; pads: Path2D[]; silk: Path2D[]; screen: Screen[][]; exposed: Screen[][]; edge: Path2D; face: Path2D; pad: Map<PadM, Path2D>; net: NetPaths[] }
 
+/** The inner layers' numbers, top to bottom. */
+const inners = (P: Paths) => P.tracks.map((_, L) => L).slice(2)
 const cache = new WeakMap<Model, Paths>()
 
 const layer = new WeakMap<object, HTMLCanvasElement>()
@@ -111,13 +113,14 @@ export function paths(m: Model): Paths {
   const hit = cache.get(m); if (hit) return hit
   const d = m.data
   const area = (o: PartM) => (o.bb[2] - o.bb[0]) * (o.bb[3] - o.bb[1])
+  const N = layerCount(d), each = <T>(f: () => T) => Array.from({ length: N }, f)
   const P: Paths = {
     bySize: [...m.parts].sort((a, b) => area(b) - area(a)),
-    tracks: [{}, {}, {}, {}], pour: [0, 1, 2, 3].map(() => new Path2D()), via: new Path2D(),
+    tracks: each(() => ({})), pour: each(() => new Path2D()), via: new Path2D(),
     pads: [new Path2D(), new Path2D(), new Path2D()], silk: [new Path2D(), new Path2D()], screen: [[], []], exposed: [[], []], edge: new Path2D(), face: new Path2D(),
-    pad: new Map(), net: d.nets.map(() => ({ t: [{}, {}, {}, {}], poly: [] })),
+    pad: new Map(), net: d.nets.map(() => ({ t: each(() => ({})), poly: [] })),
   }
-  for (const t of d.tracks) for (let L = 0; L < 4; L++) {
+  for (const t of d.tracks) for (let L = 0; L < t.length - 1; L++) {
     const s = t[1 + L] as number[]
     for (let i = 0; i < s.length; i += 5) for (const o of t[0] < 0 ? [P.tracks[L]] : [P.tracks[L], P.net[t[0]].t[L]]) {
       const p = o[s[i + 4]] ??= new Path2D(); p.moveTo(s[i], s[i + 1]); p.lineTo(s[i + 2], s[i + 3])
@@ -161,7 +164,7 @@ export function paint(cx: CanvasRenderingContext2D, m: Model, v: Viewport, s: Dr
   const pour = (L: number, al: number) => { cx.fillStyle = pal.copper[L]; cx.globalAlpha = al * dim; cx.fill(P.pour[L]); cx.globalAlpha = 1 }
   if (copper) {
   if (Ly.other && on(far)) { if (Ly.pour) pour(far, 0.12 * oT); tr(P.tracks[far], pal.copper[far], 0.45 * dim * oT, 0.5); cx.fillStyle = pal.copper[far]; cx.globalAlpha = 0.5 * dim * oN; cx.fill(P.pads[far]); cx.globalAlpha = 1 }
-  if (Ly.inner) { if (on(2)) tr(P.tracks[2], pal.copper[2], 0.7 * dim * oT, 0.5); if (on(3)) tr(P.tracks[3], pal.copper[3], 0.7 * dim * oT, 0.5) }
+  if (Ly.inner) for (const L of inners(P)) if (on(L)) tr(P.tracks[L], pal.copper[L], 0.7 * dim * oT, 0.5)
   if (Ly.pour && on(near)) pour(near, 0.25 * oT)
   if (on(near)) tr(P.tracks[near], pal.copper[near], 0.95 * dim * oT, 0.5)
   if (Ly.exposed !== false) screen(cx, P.exposed[near], dim, pal.tin, lc, 'exposed')   // bare metal where the solder mask is open: over the copper, under the pads
@@ -180,7 +183,7 @@ export function paint(cx: CanvasRenderingContext2D, m: Model, v: Viewport, s: Dr
   if (Ly.silk && !keep) { cx.strokeStyle = pal.silk; cx.lineWidth = px; if (Ly.other) { cx.globalAlpha = 0.15 * oP; cx.stroke(P.silk[far]) } cx.globalAlpha = 0.6 * oP; cx.stroke(P.silk[near]); cx.globalAlpha = 1 }
   const signal = (sel: Selected, al: number) => {   // a followed signal (al 1) or a pair's (fainter while one is followed)
     const np = P.net[sel.n], n = m.nets[sel.n]
-    for (const L of [far, 2, 3, near]) {
+    for (const L of [far, ...inners(P), near]) {
       if (!on(L)) continue   // a layer switched off hides the signal's copper there too, as its sheet does in 3D
       for (const [l, p] of np.poly) if (l === L) { cx.fillStyle = sel.c; cx.globalAlpha = 0.22 * al; cx.fill(p); cx.globalAlpha = 1 }
       if (L === near) { cx.setLineDash([]); tr(np.t[L], sel.c, al, 2); continue }
@@ -241,7 +244,7 @@ function drawThrough(cx: CanvasRenderingContext2D, m: Model, P: Paths, t: Throug
   const px = 1 / k
   for (const sel of t.nets) {
     const np = P.net[sel.n], n = m.nets[sel.n]
-    for (const L of [1 - side, 2, 3, side]) {
+    for (const L of [1 - side, ...inners(P), side]) {
       if (!layerOn(cu, L)) continue
       for (const [l, p] of np.poly) if (l === L) { cx.fillStyle = sel.c; cx.globalAlpha = 0.1; cx.fill(p) }
       cx.strokeStyle = sel.c; cx.globalAlpha = L === side ? 0.85 : 0.5

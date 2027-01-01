@@ -123,11 +123,25 @@ def _kicad6(folder):
                 out[ref] = (lib, 'unfitted' if dnp and dnp.group(1) == 'yes' else _by_place(syms[lib]))
     return out
 
+def _kicad_units(folder):
+    """A KiCad schematic whose pack symbols are drawn as one unit per resistor: the two pins of a unit are a pair."""
+    out = {}
+    for f in sorted(glob.glob(os.path.join(folder, '*.kicad_sch'))):
+        x = open(f, encoding='utf8').read(); units = {}
+        cut = x.index('(symbol (lib_id ') if '(symbol (lib_id ' in x else len(x)   # the symbols' drawings come first, then the placed parts
+        for name, body in re.findall(r'\(symbol "([\w.]+)_\d+_1"(.*?)(?=\(symbol "|\Z)', x[:cut], re.S):
+            units.setdefault(name, []).append(re.findall(r'\(pin \w+ \w+ .*?\(number "([^"]+)"', body, re.S))
+        for body in x[cut:].split('(symbol (lib_id ')[1:]:
+            lib = re.match(r'"([^"]+)"', body).group(1); ref = re.search(r'\(property "Reference" "([^"]+)"', body).group(1); u = units.get(lib.split(':')[-1], [])
+            if ref[:2] in ('RN', 'RP'): out[ref] = (lib, {frozenset(p) for p in u} if u and all(len(p) == 2 for p in u) else None)
+    return out
+
 SOURCES = {   # board: how to read its packs' wiring from its source
     'a2000': lambda root: _kicad_xml(os.path.join(root, 'sources', 'rhaamo_a2000', 'amiga2000.xml')),
     'a500p': lambda root: _kicad5(os.path.join(root, 'sources', 'SukkoPera_Raemixx500')),
     'a3000-daughterboard': lambda root: _kicad5(os.path.join(root, 'sources', 'iansbremner_a3000db')),
     'a4092': lambda root: _kicad6(os.path.join(root, 'sources', 'a4091_a4092', 'Kicad', 'A4092')),
+    'blizzard-1260': lambda root: _kicad_units(os.path.join(root, 'sources', 'chuckygang_blizzard1260', 'kicad')),
 }
 
 def source_wiring(root, bid):

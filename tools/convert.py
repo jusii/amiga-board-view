@@ -75,7 +75,10 @@ def convert(path,meta,fix=None,values=None):
         if nm not in idx: idx[nm]=len(nets); nets.append(nm)
         return idx[nm]
     cu={'F.Cu':0,'B.Cu':1,'In1.Cu':2,'In2.Cu':3}
-    tr=collections.defaultdict(lambda:[[],[],[],[]]); vias=[]; polys=[]; parts=[]; outline=[]; st=collections.Counter()
+    for l in (kid(b,'layers') or [])[1:]:   # a six-layer board: inner 3 is 4, inner 4 is 5
+        n=re.fullmatch(r'In(\d+)\.Cu',l[1])
+        if n: cu[l[1]]=int(n[1])+1
+    tr=collections.defaultdict(lambda:[[] for _ in range(max(cu.values())+1)]); vias=[]; polys=[]; parts=[]; outline=[]; st=collections.Counter()
     for s in kids(b,'segment'):
         a,e=kid(s,'start'),kid(s,'end'); L=cu[kid(s,'layer')[1]]; tr[net(s)][L]+=[q(float(a[1])),q(float(a[2])),q(float(e[1])),q(float(e[2])),q(float(kid(s,'width')[1]))]
     for v in kids(b,'via'):

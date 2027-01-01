@@ -162,6 +162,15 @@
   credit: github.com/a4091/cheetah
   credit_url: https://github.com/a4091/cheetah
   visibility: public
+- id: BLIZZARD1260
+  title: Blizzard 1240/1260
+  revision: "Rev 1.0"
+  url: https://raw.githubusercontent.com/ChuckyGang/Blizzard1260/06013f6da6eb14e1f496b6528ec0115a946ec72a/Blizzard1260_schematic.pdf
+  sha256: 0bbd8803266feba4b2937a1f08fafa8e1c809522ae006217ac5b9795e9954124
+  licence: ReAmiga terms
+  credit: John Hertell
+  credit_url: https://github.com/ChuckyGang/Blizzard1260
+  visibility: public
 - id: ReA1200_R17
   title: ReAmiga 1200 Rev 1.7
   revision: "Rev 1.7"

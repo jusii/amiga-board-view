@@ -447,3 +447,10 @@ def test_refine_gives_axial_ceramics_their_true_size_and_dips_their_height():
     assert (round(L, 2), round(D, 2), b[6], b[7], b[8]) == (AXCAP[0], AXCAP[1], round(AXCAP[2] * 100), 'axial', 'axcap')
     assert abs((b[0] + b[4]) / 2 - 508) < 1 and abs((b[1] + b[5]) / 2) < 1   # between the pads
     assert u[5][6] == round(DIP_TOP * 100) and s[5][6] == round(DIP_IN_SOCKET * 100)
+
+def test_a_chip_resistor_array_has_no_legs():
+    """Four 0603 resistors in one body (the Blizzard's RN1): pad rows 1.6 mm apart. An SO-16 network is still an SO."""
+    from heights import estimate
+    arr = [(x, i * 0.8, False) for x in (0, 1.63) for i in range(4)]
+    assert package('RN1', 'RN_4x', arr) is None and estimate('RN1', 'RN_4x', arr, 2.5, 2.8) == ('other', 0.6)
+    assert package('RN1', '', [(x, i * 1.27, False) for x in (0, 5.4) for i in range(8)]) == 'so'

@@ -67,7 +67,7 @@ export function withPcb(p: Palette, c: PcbColours): Palette {
   const s = (x: string) => seen(x, on, 3)
   // the theme's signal colours when they stay easy to tell apart on this board, else the set that does best
   const sets = [p.sel, DARK.sel, INK].map(x => x.map(s)), sel = sets.find(x => apart(x) >= 45) ?? sets.reduce((a, b) => apart(b) > apart(a) ? b : a)
-  return { ...p, board: c.board, mask: c.board, copper: [c.top, c.bottom, seen(p.copper[2], [c.board], 1.8), seen(p.copper[3], [c.board], 1.8)],
+  return { ...p, board: c.board, mask: c.board, copper: [c.top, c.bottom, ...p.copper.slice(2).map(x => seen(x, [c.board], 1.8))],
     padTop: c.pads, padBot: c.pads, padTh: c.pads, via: mix(c.pads, c.board, 0.3), tin: c.pads, silk: c.silk,
     pin: contrast('#ffffff', c.pads) > contrast('#000000', c.pads) ? '#ffffff' : '#000000', star: s(p.star), hot: s(p.hot), mark: s(p.mark), sel }
 }

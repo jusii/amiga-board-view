@@ -1,0 +1,24 @@
+id: blizzard-1260
+order: 41
+name: Blizzard 1240/1260
+kind: 'For tracing and repair of broken original cards, not for building new ones: the phase5 Blizzard 1240/1260 accelerator for the Amiga 1200, reverse engineered. The firmware of its seven MACH111 chips was never released'
+credit: John Hertell, github.com/ChuckyGang/Blizzard1260
+licence: ReAmiga terms
+visibility: public
+layout: {source: chuckygang_blizzard1260, path: kicad/Blizzard1260.kicad_pcb, reader: kicad}
+silk:   # the printed silkscreen, lined up with the board by the top copper of the same Gerber set
+  top: fab/gerber/Blizzard1260-F_Silkscreen.gto
+  bottom: fab/gerber/Blizzard1260-B_Silkscreen.gbo
+  copper: fab/gerber/Blizzard1260-F_Cu.gtl
+mask:   # solder mask openings of the same Gerber set, lined up as the silkscreen; drawn as exposed metal
+  top: fab/gerber/Blizzard1260-F_Mask.gts
+  bottom: fab/gerber/Blizzard1260-B_Mask.gbs
+sources:
+  - name: chuckygang_blizzard1260
+    url: https://github.com/ChuckyGang/Blizzard1260
+    commit: 06013f6da6eb14e1f496b6528ec0115a946ec72a
+    licence: ReAmiga terms
+power_nets: ['GND', '+5V', '+3V3', 'VCPU', 'VRTC']   # left out of the star view by default; named by hand
+note: 'For tracing and repair of broken original cards. The firmware of the seven programmed MACH111 chips (U2, U8 to U12, U14) was never released, so new ones cannot be programmed: a dead one can only be replaced from another original card. Read from the author''s KiCad version of his reverse engineered card; nobody has built a board from these files yet. Part numbers (U2, C14) were given by the author: the original card prints only letters and values, so they are not phase5''s. Signals that only run between the MACH111 chips are named after a chip and pin, and the pin numbers of the expansion connector J4 are the author''s. Not connected in the source, and left so here: CPU pin R5 (the author expects the CPU supply), the emitter of Q2 (he expects ground) and X1 pin 4 (he expects ground, or open on purpose). On an original card, measure these. The direction of D1, D2 and D3 was worked out from the circuit, not read from a card. D4, D5, D6 and R7 are not fitted. JP1 picks the CPU supply: 1-2 is 5 V for a 68040, 2-3 is 3.3 V for a 68060, never both. Ground and +5V run in inner planes; which plane lies above the other on an original is not known. These files state no terms; the author''s terms for his other boards: "Feel free to use it. BUT if you change it let it be open. It is ok to sell it at a hobby-basis." Companies are asked to contact the author first. No warranty.'
+known_track_mismatches: 0
+schematic: {set: BLIZZARD1260, same_revision: true}

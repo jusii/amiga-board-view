@@ -50,7 +50,7 @@ interface Pieces { m: THREE.InstancedMesh; parts: PartM[]; base: THREE.Color[]; 
 const NOWHERE = new THREE.Matrix4().makeScale(0, 0, 0)   // an instance hidden: nothing to draw or to click
 
 type Tween = { key: string; from: number; to: number; t0: number; set(v: number): void }
-const LAYER: Record<number, string> = { 0: 'Top copper', 2: 'Inner layer 1', 3: 'Inner layer 2', 1: 'Bottom copper' }
+const LAYER: Record<number, string> = { 0: 'Top copper', 2: 'Inner layer 1', 3: 'Inner layer 2', 4: 'Inner layer 3', 5: 'Inner layer 4', 1: 'Bottom copper' }
 
 export class View3D {
   readonly ok: boolean

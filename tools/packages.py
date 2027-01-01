@@ -130,6 +130,11 @@ def fingers(parts):
         if any(len(_groups([c[k] / 100 for c in at])) == 1 for k in (0, 1)): out.append(p[0])   # one straight row (a key may break the pitch)
     return out
 
+def chip_array(ref, pads):
+    """A surface resistor array in a chip package (4 x 0603 and smaller): two rows of pads under 2 mm apart. The
+    narrowest legged package has its rows more than 4 mm apart."""
+    if prefix(ref) not in ('RN', 'RP') or len(pads) < 4 or any(p[2] for p in pads): return False
+    r = rows([p[:3] for p in pads]); return bool(r) and abs(r[1]) < 2
 def package(ref, fp, pads):
     """pads may carry their size: (x, y, through_hole, w, h). Small round surface dots beside bigger pads are
     fiducials, alignment marks with no lead, and do not count."""
@@ -142,6 +147,7 @@ def package(ref, fp, pads):
     fam = _family(f)
     if fam in ('plcc', 'qfp') and ('socket' in f or 'tht' in f): return None   # a socket for one: drawn as a box
     r = rows(pads) if n >= 4 else None
+    if chip_array(ref, pads): return None   # no legs: drawn as a flat box
     if fam == 'dip' or fam is None and pre in CHIPS:
         if r and th and abs(r[0] - 2.54) <= E and any(abs(r[1] - w) <= 0.15 for w in DIP_WIDTHS): return 'dip'
         if fam: return None

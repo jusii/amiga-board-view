@@ -1,4 +1,4 @@
-/** Which copper layers are shown (Layers > Copper layers), by layer number: 0 top, 1 bottom, 2 inner 1, 3 inner 2.
+/** Which copper layers are shown (Layers > Copper layers), by layer number: 0 top, 1 bottom, 2 inner 1, 3 inner 2 (4, 5: inner 3 and 4).
  *  Left out (undefined), or a layer the board lacks marked false, is how main.ts passes it; undefined shows everything.
  *  Not remembered across reloads, like the other layers. */
 export type Copper = readonly boolean[] | undefined
