@@ -13,7 +13,7 @@ CN6: db25-m       # Serial
 CN7: db25-f       # Parallel
 CN9: db23-m       # RGB
 CN18: a1200-power
-CN: {model: minidin4, turn: 2}   # RCA or S-Video (revision 1.5 on); its pins are not drawn: the way round by eye
+CN10: {model: minidin4, turn: 2, value: RCA or SVideo}   # revision 1.5 on; before it CN10 is the composite jack; its pins are not drawn: the way round by eye
 CN12: te-171825-4 # floppy power
 LF1A: lf-bead
 LF1B: lf-bead

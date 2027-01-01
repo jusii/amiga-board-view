@@ -6,11 +6,12 @@ bitmap, touching copper is one region, and plated holes (from the .lay6) join th
 through. A group of joined regions with pads on it is one net, named after its first pad. Nothing else is inferred:
 copper that is missing from the Gerbers means no connection is shown, never that there is none.
 
-The .lay6 has no pin numbers, so a part's pads are numbered in the order the file lists them ("file-order").
+The .lay6 has no pin numbers, so a part's pads are numbered in the order the file lists them ("file-order"), unless
+the designer's KiCad version of the board names its parts, pins and signals (`names`, see kicad_names.py).
 """
-import collections, math, os, sys
+import collections, math, os, sys, types
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import gerber, sprint
+import gerber, kicad_names, sprint
 from heights import estimate
 from packages import package as kind_of, HEIGHT
 
@@ -75,7 +76,7 @@ class _UF:
         return a
     def union(self, a, b): self.p[self.find(a)] = self.find(b)
 
-def convert(lay6_path, gerbers, meta, board=None, px=0.025):
+def convert(lay6_path, gerbers, meta, board=None, px=0.025, names=None, later=None):
     import numpy as np, scipy.ndimage as nd
     f = sprint.read(lay6_path)
     if board is None: b = f.boards[0]
@@ -89,6 +90,29 @@ def convert(lay6_path, gerbers, meta, board=None, px=0.025):
     for cid, r in references(objs).items(): refs[cid].text = r
     # A through-hole pad whose ring is no wider than its hole has no copper: a bare (mounting) hole, left out.
     pads = [o for o in objs if o.type == sprint.SMD_PAD or (o.type == sprint.THT_PAD and o.outer > o.inner)]
+    cid = lambda o: o.component_id if o.component_id in refs else None
+    book = {}   # pad index -> (reference, pin, the designer's net name)
+    if names is not None or later is not None:
+        flat = lambda o, a: (a[0], -a[1], 2 if _through(o) else (1 if o.layer == sprint.C2 else 0), cid(o), a[2:4])
+        at = [flat(o, _pad(o)) for o in pads]; absent = []
+        try:
+            if later is not None: book, values = kicad_names.match_older(later, at, {c: t.text for c, t in refs.items()})
+            else: book, values, absent = kicad_names.match(names, at)
+        except kicad_names.NamesError as e: raise BoardError(f'names: {e}')
+        own = {}   # reference -> component id
+        for i, (r, _, _) in book.items():
+            if cid(pads[i]): own[r] = pads[i].component_id; refs[own[r]].text = r
+        new = -1
+        for i in sorted(book):   # pads the layout gives to no part, which the designer's board says are one
+            r = book[i][0]
+            if cid(pads[i]): continue
+            if r not in own:
+                own[r] = new; new -= 1; vals[own[r]] = values[r]
+                refs[own[r]] = types.SimpleNamespace(text=r, component=None, layer=sprint.S2 if pads[i].layer == sprint.C2 else sprint.S1)
+            pads[i].component_id = own[r]
+        for r, c in own.items():
+            if not vals.get(c): vals[c] = values.get(r, '')
+        print(meta['id'], f'names: {len(book)} pads;', -new - 1, 'parts the layout does not name;', 'not on this board:', ', '.join(absent) or 'none')
     L = {k: gerber.read(open(p, encoding='latin-1').read()) for k, p in gerbers.items() if p}
     if 'top' not in L or 'bottom' not in L: raise BoardError('the top and bottom copper Gerbers are needed')
     top_pads = [_pad(o)[:2] for o in pads if _through(o) or o.layer == sprint.C1]
@@ -163,6 +187,14 @@ def convert(lay6_path, gerbers, meta, board=None, px=0.025):
         r = root(('pad', i))
         if r is not None and r not in idx: idx[r] = len(nets); nets.append(f'Net-({_name(o, refs, pads)})')
     net = lambda key: idx.get(root(key), -1)
+    if book:
+        on = collections.defaultdict(list)
+        for i in sorted(book): on[net(('pad', i))].append(book[i])
+        try: named, gaps = (kicad_names.net_names_older(later, on) if later is not None else kicad_names.net_names(on))
+        except kicad_names.NamesError as e: raise BoardError(f'names: {e}')
+        nets = [named[n] for n in range(len(nets))]
+        for x in gaps if later is not None else []: print(meta['id'], 'names: unlike', later['name'] + ',', x)
+        for k, apart in gaps if later is None else []: print(meta['id'], f'names: the designer has {", ".join(apart)} on {k}; the copper does not join them')
     plane_nets = sorted({idx[uf.find(p)] for p in planes if uf.find(p) in idx})
     _vector_check(objs, pads, refs, lambda i: root(('pad', i)))
     # Parts
@@ -177,7 +209,7 @@ def convert(lay6_path, gerbers, meta, board=None, px=0.025):
             o = pads[i]; x, y, w, h, ang, rnd = _pad(o)
             layer = 2 if _through(o) else (1 if o.layer == sprint.C2 else 0)
             sides.append(layer)
-            out.append([str(n), q(x), q(-y), q(w), q(h), round(ang % 180, 1), int(rnd), layer, net(('pad', i))])
+            out.append([book[i][1] if book else str(n), q(x), q(-y), q(w), q(h), round(ang % 180, 1), int(rnd), layer, net(('pad', i))])
             lw, lh = (h, w) if round(ang / 90) % 2 else (w, h)
             loc.append((x, -y, lw, lh, _through(o)))
         sm = [s for s in sides if s < 2]
@@ -206,7 +238,7 @@ def convert(lay6_path, gerbers, meta, board=None, px=0.025):
         if _through(o) and not o.component_id:
             x, y, w = _pad(o)[:3]; vias.append([q(x), q(-y), q(w), net(('pad', i))])
     d = dict(meta, nets=nets, tracks=[[k, *v] for k, v in tr.items()], vias=vias, polys=polys, parts=parts, outline=outline,
-             pin_names='file-order', copper_only=True, plane_nets=plane_nets)
+             **({} if book else dict(pin_names='file-order', copper_only=True, plane_nets=plane_nets)))
     print(meta['id'], f'Gerbers lined up at ({dx:.3f}, {dy:.3f}) mm by {hit} of {tot} top pads;', len(parts), 'parts,', len(nets), 'nets,', len(vias), 'vias')
     return d
 

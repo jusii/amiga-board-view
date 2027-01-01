@@ -7,7 +7,7 @@ class ManifestError(Exception):
 
 REQUIRED = {'id': str, 'order': int, 'name': str, 'kind': str, 'credit': str, 'licence': str,
             'visibility': str, 'layout': dict, 'sources': list, 'known_track_mismatches': int}
-OPTIONAL = {'fixes': dict, 'schematic_url': str, 'note': str, 'power_nets': list, 'schematic': dict, 'models': str, 'silk': dict, 'mask': dict, 'fitted': list, 'card_slots': list, 'tantalums': list, 'no_volts': list}
+OPTIONAL = {'fixes': dict, 'schematic_url': str, 'note': str, 'power_nets': list, 'schematic': dict, 'models': str, 'silk': dict, 'mask': dict, 'fitted': list, 'card_slots': list, 'tantalums': list, 'no_volts': list, 'names': dict}
 SOURCE = ('name', 'url', 'licence')   # plus exactly one pin: a git 'commit', or the 'sha256' of a zip at the url
 LAYOUT = ('source', 'path', 'reader')
 READERS = ('kicad', 'sprint', 'amigapcb', 'easyeda')
@@ -50,6 +50,12 @@ def _check(rel, folder, b):
         if not isinstance(g, dict) or not {'top', 'bottom'} <= set(g) or not set(g) <= set(GERBERS) or not all(isinstance(v, str) and v for v in g.values()):
             fail(f'field "layout" needs "gerbers" with "top" and "bottom" (and "inner1", "inner2" on a four-layer board) as file paths')
         if 'board' in L and not isinstance(L['board'], str): fail('field "layout" entry "board" must be text')
+    if 'names' in b:   # the designer's KiCad version of a Sprint board: names and pin numbers only, never copper
+        n = b['names']
+        if L['reader'] == 'sprint' and set(n) == {'board'} and isinstance(n['board'], str): pass   # an older revision, named from a later one
+        elif L['reader'] != 'sprint' or set(n) != {'source', 'path'} or not all(isinstance(v, str) and v for v in n.values()):
+            fail('field "names" is for a Sprint-Layout board and needs "source" and "path" (a .kicad_pcb), or "board" (a later revision that has them)')
+        elif n['source'] not in [x.get('name') for x in b['sources']]: fail(f'field "names" names source "{n["source"]}", which "sources" does not list')
     if 'silk' in b:   # the printed silkscreen: its Gerbers, and the top copper of the same set to line them up
         s = b['silk']
         if not {'top', 'bottom', 'copper'} <= set(s) or not set(s) <= {'top', 'bottom', 'copper', 'source'} or not all(isinstance(v, str) and v for v in s.values()):
@@ -87,6 +93,10 @@ def load_boards(root, include_private=False):
     for b in boards:
         if 'schematic' in b and b['schematic']['set'] not in sets:
             raise ManifestError(f'{b["_file"]}: field "schematic" names set "{b["schematic"]["set"]}", which is not in schematics.yaml')
+    by = {b['id']: b for b in boards}
+    for b in boards:
+        o = b.get('names', {}).get('board')
+        if o and 'path' not in by.get(o, {}).get('names', {}): raise ManifestError(f'{b["_file"]}: field "names" names board "{o}", which has no KiCad names of its own')
     seen = {}
     for b in boards:
         if b['order'] in seen: raise ManifestError(f'{seen[b["order"]]} and {b["_file"]}: both use "order: {b["order"]}"')
@@ -128,7 +138,8 @@ def load_sets(root, include_private=False):
         if not isinstance(s, dict): fail('not a mapping')
         for k in SET_REQUIRED:
             if k not in s or not isinstance(s[k], str) or (not s[k] and k != 'revision'): fail(f'field "{k}" is missing or not text')
-        if set(s) - set(SET_REQUIRED): fail(f'unknown field(s) {", ".join(sorted(set(s) - set(SET_REQUIRED)))}')
+        if set(s) - set(SET_REQUIRED) - {'refs'}: fail(f'unknown field(s) {", ".join(sorted(set(s) - set(SET_REQUIRED) - {"refs"}))}')
+        if s.get('refs', 'kicad-0') != 'kicad-0': fail('field "refs" may only be kicad-0')
         if not SET_ID.fullmatch(s['id']): fail('field "id" may only hold letters, digits, _ . and -')
         if not SHA256.fullmatch(s['sha256']): fail('field "sha256" must be 64 hex digits')
         if not s['url'].startswith('https://') or not s['credit_url'].startswith('https://'): fail('field "url" and "credit_url" must start with https://')

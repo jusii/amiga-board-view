@@ -162,3 +162,13 @@
   credit: github.com/a4091/cheetah
   credit_url: https://github.com/a4091/cheetah
   visibility: public
+- id: ReA1200_R17
+  title: ReAmiga 1200 Rev 1.7
+  revision: "Rev 1.7"
+  url: https://raw.githubusercontent.com/ChuckyGang/ReAmiga1200/7e98ca388f4deafb35cd57ecb35a86505e804c23/ReAmiga1200_schematic.pdf
+  sha256: 6ead1a6aec740c892ff9a75f74302c0bace572f6deade4071d11cd4c02e6af4f
+  licence: ReAmiga terms
+  credit: John Hertell
+  credit_url: https://github.com/ChuckyGang/ReAmiga1200
+  visibility: public
+  refs: kicad-0   # R455A0 on the sheets is R455A, U8B is a part of U8 (tools/schematics.py)

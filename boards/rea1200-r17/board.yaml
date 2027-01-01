@@ -27,14 +27,17 @@ sources:
   url: https://www.reamiga.info/webfiles/R1200/ReAmiga1200Rev17.zip
   sha256: eb4a19f9ea2b3cc2ba3dc2a2cb0d2b76bfa7d5984e20d54bd1e791ebeac6c648
   licence: ReAmiga terms
-note: 'Connections come from the copper in the board''s Gerbers; nets have generated names. The layout file has no pin numbers, so pads are numbered in file order, not by pin. The file also holds the mouse
-  and S-Video boards; only the main board is shown. The author''s terms: "Feel free to use it. BUT if you change it let it be open. It is ok to sell it at a hobby-basis." Companies are asked to contact
-  the authors first. No warranty.'
+- name: chuckygang_reamiga1200
+  url: https://github.com/ChuckyGang/ReAmiga1200
+  commit: 7e98ca388f4deafb35cd57ecb35a86505e804c23
+  licence: ReAmiga terms
+names:   # the designer's KiCad version: part names, pin numbers and signal names; the copper stays the released Gerbers
+  source: chuckygang_reamiga1200
+  path: kicad/ReAmiga1200.kicad_pcb
+note: 'Connections come from the copper in the board''s Gerbers. Part names, pin numbers and signal names come from the author''s own KiCad version of this board; the two agree on every connection except the ones below. The copper shown is the released Rev 1.7, not the KiCad version, which nobody has built yet. Known gaps in the released board, which the author lists and his KiCad version joins: C711 pin 1 to Gayle (U5) pin 4, the card sound; XU2 pin 2 to XU3 pin 5; R912 pin 2, R919C pin 1 and P9A pin 20 to +5V (VCC); P9A pin 19, C152B pin 1 and CN16 pin 2 to ground. J600A to J600H are holes for modifications with their two pins already joined: leave them empty, and cut the trace between the pins before using one. Of these, J600D to J600H are below the VGA port. U13 and U13A are two ways to fit the keyboard controller: fit only one. The file also holds the mouse and S-Video boards; only the main board is shown. Author''s terms: "Feel free to use it. BUT if you change it let it be open. It is ok to sell it at a hobby-basis." Companies are asked to contact the author first. No warranty.'
+power_nets: ['GND', 'VCC', '+12V', '-12V', 'AUDIO', '+AV', '-AV', '+VID']   # left out of the star view by default; named by hand
 known_track_mismatches: 0
-schematic:
-  set: A1200_R1
-  same_revision: false
-  note: This schematic is the Commodore A1200 Rev 1. This board is the ReAmiga 1200 Rev 1.7, a remake of Rev 1D.4 with changes, so parts and signals with the same name may be different circuits.
+schematic: {set: ReA1200_R17, same_revision: true}
 models: rea1200
 # alternative places (an X before the reference) that the author's bom.csv and cpl.csv list by reference
 fitted: [XU9, XC1, XC9, XR9]

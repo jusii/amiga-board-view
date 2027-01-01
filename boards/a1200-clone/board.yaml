@@ -26,12 +26,13 @@ sources:
   url: https://www.reamiga.info/webfiles/R1200/A1200-CLONE.zip
   sha256: d567f826764ceea7c4df71471c1eaebe4867e0ae47676be836eda868208b2858
   licence: ReAmiga terms
-note: 'Connections come from the copper in the board''s Gerbers; nets have generated names. The layout file has no pin numbers, so pads are numbered in file order, not by pin. The author says this clone
-  is not tested. Its files state no terms of their own; the author''s terms in his later ReAmiga 1200 files are: "Feel free to use it. BUT if you change it let it be open. It is ok to sell it at a hobby-basis." Companies are asked to contact the author first. No warranty.'
+names: {board: rea1200-r17}   # part names, pin numbers and signal names where this board is the same; the copper is its own
+note: 'Connections come from the copper in the board''s Gerbers. Part names, pin numbers and signal names come from the author''s KiCad version of Rev 1.7, where this board has the same part with its pads the same way, and the same signal. Pins shown as ?1, ?2 are on parts that changed: where they are is known, their numbers are not. In the released Gerbers no copper leads to the supply pin (14) of XC3 (74F32); on the ReAmiga 1200 Rev 1.4 a trace joins it to +5V. The author says this clone is not tested. Its files state no terms of their own; the author''s terms in his later ReAmiga 1200 files are: "Feel free to use it. BUT if you change it let it be open. It is ok to sell it at a hobby-basis." Companies are asked to contact the author first. No warranty.'
+power_nets: ['GND', 'VCC', '+12V', '-12V', 'AUDIO', '+AV', '-AV', '+VID']   # left out of the star view by default; named by hand
 known_track_mismatches: 0
 schematic:
-  set: A1200_R1
+  set: ReA1200_R17
   same_revision: false
-  note: This schematic is the Commodore A1200 Rev 1. This board is a clone of Rev 1D.4, so parts and signals with the same name may still differ.
+  note: This schematic is the same author's ReAmiga 1200 Rev 1.7. This board is his earlier clone of Commodore's Rev 1D.4, so its video circuit and some other parts are different.
 # the owner, 21 December 2026: "the CN15 on amiga 1200 and A600 are a pcmcia card adapter" (68 pins in four lines of 17)
 card_slots: [CN15]

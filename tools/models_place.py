@@ -110,7 +110,7 @@ def place_all(board, mapping, meshes):
     """[[ref, model, x, y, angle, lift]...] for every mapped part on this board, and the refs the map has but the board not."""
     parts = {p[0]: p for p in board['parts']}; out, missing = [], []
     for ref, e in mapping.items():
-        if ref not in parts: missing.append(ref); continue
+        if ref not in parts or e.get('value', parts[ref][1]) != parts[ref][1]: missing.append(ref); continue   # `value`: only a part with this value
         if e['model'] not in meshes: raise ValueError(f"{ref}: no model {e['model']} in models/models.yaml")
         out.append([ref, e['model'], *place(parts[ref], meshes[e['model']], board.get('outline'), e)])
     return out, missing

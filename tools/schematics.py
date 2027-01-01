@@ -11,6 +11,18 @@ def parse_words(bbox_html):
     return [{'w': r1(w), 'h': r1(h), 'words': [[html.unescape(t), r1(a), r1(b), r1(c), r1(d)] for a, b, c, d, t in WORD.findall(body)]}
             for w, h, body in PAGE.findall(bbox_html)]
 
+KICAD_0 = re.compile(r'([A-Z]+\d+[A-Z])0[A-Z]?'), re.compile(r'((?:X?U|CN|P|X)\d+)[A-Z]')
+
+def plain_refs(pages):
+    """For a set with `refs: kicad-0`: its designer added a 0 to every reference that ends in a letter, as KiCad takes none
+    (R455A0 is R455A). So a letter with no 0 after it is KiCad's mark for one of the pieces a part is drawn in (U8B is U8)."""
+    def one(t):
+        for r in KICAD_0:
+            m = r.fullmatch(t)
+            if m: return m.group(1)
+        return t
+    return [{**p, 'words': [[one(w[0]), *w[1:]] for w in p['words']]} for p in pages]
+
 def link_counts(refs, pages):
     """How many of the board's part references appear as a word on any sheet: (found, total)."""
     words = {w[0] for p in pages for w in p['words']}
@@ -44,6 +56,7 @@ def convert(s, pdf, out, cache):
         with open(c + '.part', 'w', encoding='utf8') as f: json.dump(parse_words(_words(pdf)), f, separators=(',', ':'), ensure_ascii=False)
         os.replace(c + '.part', c)
     pages = json.load(open(c, encoding='utf8'))
+    if s.get('refs'): pages = plain_refs(pages)
     shutil.copyfile(pdf, os.path.join(out, s['id'] + '.pdf'))
     meta = {k: s[k] for k in ('id', 'title', 'revision', 'licence', 'credit', 'credit_url')}
     with open(os.path.join(out, s['id'] + '.json'), 'w', encoding='utf8') as f:

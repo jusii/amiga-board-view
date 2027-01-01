@@ -84,7 +84,7 @@ DATA = os.path.join(ROOT, 'web', 'public', 'data')
 # add parts, and the A1200 sheets do not label the E-numbered EMI filter parts one by one (184 of the clone's 601).
 # Chris's original boards (measured the same day) are linked to the nearest revision's sheets, and his parts lists add
 # board-level parts the sheets do not label (E-numbered filters, test points, a few with suffixed references).
-FLOOR = {'a4000': 1, 'rea1200': 0.45, 'a1200': 0.55, 'recd32': 0.6, 'a500-r8a': 0.7, 'a600-r2a': 0.6, 'a4000-r2': 0.97,
+FLOOR = {'a4000': 1, 'rea1200': 0.95, 'rea1200-r17': 0.99, 'a1200': 0.55, 'a1200-clone': 0.88, 'recd32': 0.6, 'a500-r8a': 0.7, 'a600-r2a': 0.6, 'a4000-r2': 0.97,
          'a4000-rb-chris': 0.97, 'a4000t-r4': 0.95, 'cd32-r3': 0.7, 'cd32-r41': 0.7,
          'a4092': 0}   # the A4092 Rev A PDF has no text layer (KiCad drew the text as strokes): shown, not searchable
 

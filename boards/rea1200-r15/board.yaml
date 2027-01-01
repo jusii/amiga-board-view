@@ -27,14 +27,14 @@ sources:
   url: https://www.reamiga.info/webfiles/R1200/ReAmiga1200Rev15.zip
   sha256: a6efe09026551e57b6d203da6b680edae0e499bbca4add9e679d7877a5f1a492
   licence: ReAmiga terms
-note: 'Connections come from the copper in the board''s Gerbers; nets have generated names. The layout file has no pin numbers, so pads are numbered in file order, not by pin. The file also holds the mouse
-  and S-Video boards; only the main board is shown. The author''s terms: "Feel free to use it. BUT if you change it let it be open. It is ok to sell it at a hobby-basis." Companies are asked to contact
-  the authors first. No warranty.'
+names: {board: rea1200-r17}   # part names, pin numbers and signal names where this board is the same; the copper is its own
+note: 'Connections come from the copper in the board''s Gerbers. Part names, pin numbers and signal names come from the author''s KiCad version of Rev 1.7, where this board has the same part with its pads the same way, and the same signal. Pins shown as ?1, ?2 are on parts that changed: where they are is known, their numbers are not. The red, green and blue outputs are buffered differently on Rev 1.7. The file also holds the mouse and S-Video boards; only the main board is shown. Author''s terms: "Feel free to use it. BUT if you change it let it be open. It is ok to sell it at a hobby-basis." Companies are asked to contact the author first. No warranty.'
+power_nets: ['GND', 'VCC', '+12V', '-12V', 'AUDIO', '+AV', '-AV', '+VID']   # left out of the star view by default; named by hand
 known_track_mismatches: 0
 schematic:
-  set: A1200_R1
+  set: ReA1200_R17
   same_revision: false
-  note: This schematic is the Commodore A1200 Rev 1. This board is the ReAmiga 1200 Rev 1.5, a remake of Rev 1D.4 with changes, so parts and signals with the same name may be different circuits.
+  note: This schematic is the ReAmiga 1200 Rev 1.7. This board is the Rev 1.5, so some parts and connections are different.
 models: rea1200
 # alternative places (an X before the reference) shown as fitted: XU9's GAL code ships with this revision, and the author's
 # BOMs of the revisions before (1.4.1) and after (1.7) list XU9, XC1, XC9 and XR9; the others lie flat in 3D (tools/packages.py unfitted)

@@ -30,7 +30,7 @@ export function questions(m: Model, board: string, n = 2): Case[] {
     if (!PLUG.test(p.ref) || kindOf(p.ref) > 1) continue
     const port = portOf(m, p.ref)
     for (const d of [...p.pads].sort((a, b) => natural(a.n, b.n))) {
-      if (!d.n || p.pads.filter(x => x.n === d.n).length > 1 || IDLE.test(port?.pins.find(x => x[0] === d.n)?.[1] ?? '') || d.net >= 0 && fromElsewhere(m, d.net)) continue
+      if (!d.n || d.n[0] === '?' || p.pads.filter(x => x.n === d.n).length > 1 || IDLE.test(port?.pins.find(x => x[0] === d.n)?.[1] ?? '') || d.net >= 0 && fromElsewhere(m, d.net)) continue
       const w = way(m, d), old = best.get(p.ref); if (w && w.refs.length <= 6 && !w.refs.some(r => /^F\d/i.test(r)) && (!old || w.refs.length > old.refs.length)) best.set(p.ref, w)
     }
   }

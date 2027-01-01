@@ -149,6 +149,18 @@ def check(d):
     d_bad=bad
     print(d['id'],'track-ends in pads: match',ok,'mismatch',bad,ex[:8],'| netted pads',len(need),'no track end',len(miss),collections.Counter(m[4] for m in miss).most_common(8))
     return d_bad
+def sprint(m,S,done):
+    """A Sprint-Layout board, converted once: an older revision (`names: {board: ...}`) needs the later one that names it."""
+    import sprint_board, copy
+    from manifest import layout_file, gerber_files, load_boards
+    if m['id'] not in done:
+        nm=m.get('names',{}); later=kicad=None
+        if 'board' in nm:
+            later=sprint(next(x for x in load_boards(ROOT,include_private=True) if x['id']==nm['board']),S,done)
+        elif nm: kicad=convert(os.path.join(S,nm['source'],nm['path']),dict(id=m['id']+' (names)'))
+        meta=dict(id=m['id'],name=m['name'],kind=m['kind'],src=m['credit'],lic=m['licence'])
+        done[m['id']]=sprint_board.convert(layout_file(m,S),gerber_files(m,S),meta,board=m['layout'].get('board'),names=kicad,later=later)
+    return copy.deepcopy(done[m['id']])   # the steps after this change the board they are given
 def sheet_bar_met():
     """True only when sheet_bar.json (tools/schcheck.py) says the reader met its bar; a missing file is not met."""
     try: return json.load(open(os.path.join(ROOT,'sheet_bar.json'),encoding='utf8')).get('met') is True
@@ -161,11 +173,11 @@ def read_sheet(bid,sc,pdf,cache):
     except (OSError,subprocess.CalledProcessError) as e: sys.exit(f'boards/{bid}/board.yaml: schematic {sc["set"]}.pdf could not be read: {e}')
 if __name__=='__main__':
     sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-    from manifest import load_boards, ManifestError, layout_file, gerber_files
+    from manifest import load_boards, ManifestError, layout_file
     from fixes import FIXES
     try: M=load_boards(ROOT); P=[layout_file(m,S) for m in M]
     except ManifestError as e: sys.exit(str(e))
-    B=[]
+    B=[]; done={}
     for m,path in zip(M,P):
         fx=m.get('fixes',{})
         for k,v in fx.items():
@@ -176,8 +188,8 @@ if __name__=='__main__':
         meta=dict(id=m['id'],name=m['name'],kind=m['kind'],src=m['credit'],lic=m['licence'])
         if L['reader']=='sprint':   # parts from the .lay6, copper and connections from the Gerbers
             import sprint_board
-            try: B.append(sprint_board.convert(path,gerber_files(m,S),meta,board=L.get('board')))
-            except (sprint_board.BoardError,ManifestError) as e: sys.exit(f'boards/{m["id"]}/board.yaml: {e}')
+            try: B.append(sprint(m,S,done))
+            except (sprint_board.BoardError,ManifestError,OSError) as e: sys.exit(f'boards/{m["id"]}/board.yaml: {e}')
         elif L['reader']=='amigapcb':   # Chris's Amiga PCB Explorer data: parts and netlist, copper as artwork
             import amigapcb_board
             sheet,settle=None,False

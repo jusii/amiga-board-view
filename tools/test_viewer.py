@@ -8,8 +8,8 @@ from playwright.sync_api import sync_playwright
 
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.makedirs(R + '/build/shots', exist_ok=True)
 EXPECT = {'a4000': 5458, 'a500p': 4267, 'a2000': 7674,   # pads checked per board; must not change
-          'rea1200-r10': 3573, 'rea1200-r11': 3567, 'rea1200-r12': 3568, 'rea1200-r14': 3536, 'rea1200-r141': 3536, 'rea1200-r15': 3632,
-          'rea1200-r17': 3526, 'a1200-clone': 3248, 'rea3000': 10072, 'rea3000th': 8504, 'rea3000-r10': 7588, 'rea3000-r13': 7634, 'rea3000-r14': 7939,
+          'rea1200-r10': 3845, 'rea1200-r11': 3845, 'rea1200-r12': 3854, 'rea1200-r14': 3872, 'rea1200-r141': 3872, 'rea1200-r15': 4001,
+          'rea1200-r17': 4173, 'a1200-clone': 3756, 'rea3000': 10072, 'rea3000th': 8504, 'rea3000-r10': 7588, 'rea3000-r13': 7634, 'rea3000-r14': 7939,
           'rea4000cr': 5620, 'recd32': 2357,
           'a3000-daughterboard': 2114}
 GPL = 'https://www.gnu.org/licenses/gpl-3.0.html'
@@ -295,7 +295,7 @@ with sync_playwright() as p:
     check(f'phone: the controls fold into a slim top bar ({hh:.0f}px)', hh <= 90 and g.is_visible('#b') and g.is_visible('#s') and not g.is_visible('#oth') and not g.is_visible('#about'))
     sb = g.locator('#s').bounding_box(); vt = g.locator('#v').bounding_box()['y']
     check(f'phone: nothing in the bar hangs over the board (search ends at {sb["y"] + sb["height"]:.0f}, board starts at {vt:.0f})', sb['y'] + sb['height'] <= vt + 1 and g.evaluate("document.getElementById('bar').scrollHeight") <= g.evaluate("document.getElementById('bar').clientHeight") + 1)
-    g.evaluate("id => window.__abv.load(id)", 'rea1200-r17'); g.wait_for_timeout(300)
+    g.evaluate("id => window.__abv.load(id)", 'rea4000cr'); g.wait_for_timeout(300)
     hh = g.evaluate("document.getElementById('bar').getBoundingClientRect().height")
     check(f'phone: the copper-only banner sits on the board, the bar stays slim ({hh:.0f}px)', hh <= 90 and g.is_visible('#copper') and 'not proof' in g.inner_text('#copper'))
     g.evaluate("id => window.__abv.load(id)", 'a4000'); g.wait_for_timeout(300)
@@ -457,7 +457,7 @@ with sync_playwright() as p:
         else: check(f'{bid}: power and ground are named for the board', len(d.get('power', [])) >= 6)
 
     # ---- a copper-only board from Sprint-Layout and Gerbers
-    g = open_page(b, '#board=rea1200-r17&part=U8')
+    g = open_page(b, '#board=rea4000cr&part=U300')
     o = g.inner_text('#out')
     check('Sprint board: the banner says connections come from copper only', g.is_visible('#copper') and 'not proof' in g.inner_text('#copper'))
     check('Sprint board: pads, never pins, with the file-order note', 'Pads (44)' in o and 'not by pin' in o and 'Pin ' not in o and '44 pads' in o)
@@ -466,12 +466,19 @@ with sync_playwright() as p:
     check('Sprint board: choosing a pad says pad', 'Only pad 3' in o and 'pin=3' in g.evaluate('location.hash'))
     g.close()
     WORDS = """() => [document.body.innerText, ...[...document.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label'))].join('\\n').replace(/pin or pad|no pin numbers|not by pin/g, '')"""
-    g = open_page(b, '#board=rea1200-r17&part=U8&pin=3'); t1 = g.evaluate(WORDS)
-    net = g.evaluate("() => { const m = window.__abv.model(); return m.data.nets[m.parts.find(p => p.ref === 'U8').pads[2].net] }"); g.close()
-    g = open_page(b, '#board=rea1200-r17&signal=' + urllib.parse.quote(net)); t2 = g.evaluate(WORDS)
-    check('Sprint board: no "pin" with a pad chosen or its signal listed', 'pad 3' in t1 and 'U8 pad 3' in t2 and not re.search(r'\bpins?\b', t1 + t2, re.I))
+    g = open_page(b, '#board=rea4000cr&part=U300&pin=3'); t1 = g.evaluate(WORDS)
+    net = g.evaluate("() => { const m = window.__abv.model(); return m.data.nets[m.parts.find(p => p.ref === 'U300').pads[2].net] }"); g.close()
+    g = open_page(b, '#board=rea4000cr&signal=' + urllib.parse.quote(net)); t2 = g.evaluate(WORDS)
+    check('Sprint board: no "pin" with a pad chosen or its signal listed', 'pad 3' in t1 and 'U300 pad 3' in t2 and not re.search(r'\bpins?\b', t1 + t2, re.I))
     g.evaluate("id => window.__abv.load(id)", 'a4000'); g.wait_for_timeout(300)
     check('a KiCad board has no copper-only banner', not g.is_visible('#copper'))
+    g.close()
+
+    # ---- a Sprint-Layout board with its designer's names (board.yaml, `names`)
+    g = open_page(b, '#board=rea1200-r17&part=U5&pin=4'); o = g.inner_text('#out')
+    check('named Sprint board: pins with their numbers, no banner', not g.is_visible('#copper') and 'Only pin 4' in o and 'not by pin' not in o)
+    g.evaluate("id => window.__abv.load(id)", 'rea1200-r15'); g.wait_for_timeout(300); g.fill('#s', 'Q50'); g.press('#s', 'Enter'); g.wait_for_timeout(300); o = g.inner_text('#out')
+    check('named Sprint board: a pin whose number is not known says so', '?1' in o and '?3' in o)
     g.close()
     g = open_page(b, '#board=a4000&part=U150')
     s0 = g.evaluate('window.__abv.star()')

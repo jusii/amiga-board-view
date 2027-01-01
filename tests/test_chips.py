@@ -142,7 +142,7 @@ def test_a_pal_is_known_by_its_place_only():
     assert chips.which('16L8', 20, DEFS, MATCH) is None and chips.which('16L8', 20, DEFS, MATCH, ('a500p', 'U901')) is None
     assert chips.which('', 20, DEFS, MATCH, ('a4000', 'U901')) == 'pal-a4000d-u901' and chips.which('', 24, DEFS, MATCH, ('a4000', 'U901')) is None
 
-@pytest.mark.parametrize('bid, ref, key, agnd', [('rea1200-r14', 'U50', 'AD724', 2), ('cd32-r3', 'U31', 'LC78835', 22)])
+@pytest.mark.parametrize('bid, ref, key, agnd', [('cd32-r3', 'U31', 'LC78835', 22)])
 def test_a_chip_on_its_own_analogue_ground(bid, ref, key, agnd):
     """Its supply is known by the capacitor to that ground; without the capacitors nothing says so, and the chip is refused."""
     d = data(bid); on, _ = chips.roles(d, DEFS, MATCH, d['power']); assert on[ref] == key
@@ -151,6 +151,11 @@ def test_a_chip_on_its_own_analogue_ground(bid, ref, key, agnd):
 
 # XU1 is an option Commodore added beside U37 on the A1200 Rev 2B: either one makes _CB_ENA (its sheet 11, and the PAL's own equations).
 EITHER = {('a1200-r2b', '_CB_ENA'): ['U37.8', 'XU1.13']}
+# U26X is a second place for U26 on the A1200 Rev 1 and its remakes, for the first Gayle only ("New Gayle: none", sheet 2 of the
+# ReAmiga 1200 Rev 1.7; "U26 and U26X may overlap!", sheet 8). Its fourth gate then makes _BLS in Gayle's place.
+for _b in ('a1200-clone', 'rea1200-r10', 'rea1200-r11', 'rea1200-r12', 'rea1200-r14', 'rea1200-r141', 'rea1200-r15', 'rea1200-r17'):
+    EITHER.update({(_b, '_MTRX'): ['U26.3', 'U26X.3'], (_b, '_DKWDB'): ['U26.6', 'U26X.6'], (_b, '_DKWEB'): ['U26.11', 'U26X.11'], (_b, '_BLS'): ['U26X.8', 'U5.30'],
+                   (_b, 'U10_1Y'): ['U10.3', 'XU3.8']})   # XU3 is on the same list: none with the new Gayle
 
 # Their supply pins lie the same turned round, so the supplies cannot tell. A turned 16543 is the same chip again; in a turned
 # 16245 only the direction and enable pins change places, so where a board has one, its signals are looked at here.

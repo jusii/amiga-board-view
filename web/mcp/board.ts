@@ -7,6 +7,8 @@ import type { BoardData, BoardMeta, Pinouts } from '../src/types'
 import { seriesKind } from '../src/through'
 import { voltShort, voltsOn, voltWhy } from '../src/volts'
 import { formatHash, type LinkState } from '../src/url'
+/** An older revision named from a later one (tools/kicad_names.py): pins ?1, ?2 of a part that changed. */
+const NO_NUMBER = 'Pins shown as ?1, ?2 are on parts whose pin numbers are not known: their places and connections are right, the numbers only tell them apart. Point to them by what they connect to, never as pin 1 or 2.'
 
 export const SITE = 'https://amigainfo.com/'
 /** A question the data cannot answer as asked. Its message goes to the agent, so it says what to ask instead. */
@@ -39,7 +41,7 @@ export function resolveBoard(index: BoardMeta[], q: string): BoardMeta {
 
 /** What every answer says about its board: where the data is from and what it cannot tell. */
 export function boardHead(b: BoardMeta, m?: Model) {
-  const limits = m ? [...m.data.disputed?.length ? [`${m.data.disputed.length} pins of this board are disputed: its netlist and its copper disagree, so they are on no signal here and a list or trace can lack them.`] : [], ...m.data.copper_only ? [COPPER_ONLY] : [], ...m.data.pin_names ? [FILE_ORDER] : []] : []
+  const limits = m ? [...m.data.disputed?.length ? [`${m.data.disputed.length} pins of this board are disputed: its netlist and its copper disagree, so they are on no signal here and a list or trace can lack them.`] : [], ...m.data.copper_only ? [COPPER_ONLY] : [], ...m.data.pin_names ? [FILE_ORDER] : [], ...m.parts.some(p => p.pads.some(d => d.n[0] === '?')) ? [NO_NUMBER] : []] : []
   return { id: b.id, name: b.name, kind: b.kind, source: b.credit, source_url: b.source_url, licence: b.licence, note: b.note, limits, url: link(b.id) }
 }
 /** The schematic sheets with a part, each a link that opens the board and the sheet side by side. */
@@ -99,7 +101,7 @@ export function resolveSignal(m: Model, q: string): number {
 /** Where a trace starts: a pin, or a whole signal. */
 export interface Point { label: string; net: number; pad: PadM | null }
 export function resolvePoint(m: Model, q: string): Point {
-  const g = /^\s*(.+?)(?:\s*[.:]\s*|\s+)(?:(?:pin|pad)\s*)?([\w+-]+)\s*$/i.exec(q), t = g?.[1].toLowerCase()
+  const g = /^\s*(.+?)(?:\s*[.:]\s*|\s+)(?:(?:pin|pad)\s*)?([\w+?-]+)\s*$/i.exec(q), t = g?.[1].toLowerCase()
   const part = g && m.parts.find(o => o.ref.toLowerCase() === t)
   if (part) {
     const pads = part.pads.filter(d => d.n.toLowerCase() === g[2].toLowerCase())

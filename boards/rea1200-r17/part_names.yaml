@@ -1,0 +1,3 @@
+# Friendly names for chips and connectors (tools/net_names.py checks them; see HANDOFF.md, "Net names").
+U13: {name: 'Keyboard controller (fit this or U13A, not both)', src: 'schematic ReAmiga 1200 Rev 1.7, page 9'}
+U13A: {name: 'Keyboard controller (fit this or U13, not both)', src: 'schematic ReAmiga 1200 Rev 1.7, page 18'}

@@ -91,6 +91,7 @@ def test_unknown_licence_fails():
 
 POWER = {'a4000': ['GND', '+5V', '+12V', '-5V', '-12V', '+5V_USER', '+12V_USER', '-12V_USER', 'AUDIO', '+AVID'],
          'a500p': ['GND', 'VCC', 'GNDA', '+12V', '-12V', 'VDDA'],
+         'rea1200-r17': ['GND', 'VCC', '+12V', '-12V', 'AUDIO', '+AV', '-AV', '+VID'],
          'a2000': ['GND', '+5V', '+12V', '-5V', '-12V', 'GND_AUDIO', '+5V_USER', '+12V_USER', '-12V_USER']}
 
 @need_build
@@ -103,7 +104,7 @@ def test_power_nets_exported(out):
 @need_build
 def test_a_copper_only_board_leaves_out_its_inner_plane_nets(out):
     d, _ = out
-    for bid in ('rea1200-r17', 'rea3000', 'rea3000th', 'rea3000-r10', 'rea3000-r13', 'rea3000-r14', 'rea4000cr', 'recd32'):
+    for bid in ('rea3000', 'rea3000th', 'rea3000-r10', 'rea3000-r13', 'rea3000-r14', 'rea4000cr', 'recd32'):
         f = json.load(open(d / (bid + '.json'), encoding='utf8'))
         assert f['copper_only'] and f['power'] and f['power'] == f['plane_nets'], bid
 

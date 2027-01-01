@@ -423,7 +423,7 @@ def run(ids=None, write=True):
     B = {b['id']: b for b in json.load(open(os.path.join(R, 'build', 'boards.json'), encoding='utf8'))}
     res = {}
     for m in load_boards(R):
-        if m['layout'].get('reader') != 'sprint' or (ids and m['id'] not in ids): continue
+        if m['layout'].get('reader') != 'sprint' or m.get('names') or (ids and m['id'] not in ids): continue   # `names`: the designer's own names
         b = B[m['id']]
         got, why, rl = names(m, b)
         p = names_path(R, m['id'])

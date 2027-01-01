@@ -36,6 +36,10 @@ describe('which pin or signal', () => {
   it('reads U1.1, U1 pin 1 and signal names, with any active-low mark', () => {
     expect(P('U1.1').net).toBe(2); expect(P('u1 pin 1').net).toBe(2); expect(resolveSignal(m, '/sterm')).toBe(11); expect(resolveSignal(m, 'STERM*')).toBe(11); expect(P('+VOUT').net).toBe(1)
   })
+  it('reads a pin whose number is not known', () => {
+    const q = fromSlim({ ...slim, parts: [...slim.parts, ['Q9', 'PNP', 0, [['?1', 0, 2], ['?2', 0, 0]]]] })
+    for (const s of ['Q9.?1', 'Q9 pin ?1', 'q9 ?1']) expect(resolvePoint(q, s).net).toBe(2)
+  })
   it('says what to ask instead', () => {
     expect(() => P('U1.77')).toThrow(/no pin 77/); expect(() => P('U1')).toThrow(/name one of its pins/); expect(() => P('NOPE')).toThrow(/no signal/)
   })
