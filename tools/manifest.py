@@ -53,8 +53,9 @@ def _check(rel, folder, b):
     if 'names' in b:   # the designer's KiCad version of a Sprint board: names and pin numbers only, never copper
         n = b['names']
         if L['reader'] == 'sprint' and set(n) == {'board'} and isinstance(n['board'], str): pass   # an older revision, named from a later one
-        elif L['reader'] != 'sprint' or set(n) != {'source', 'path'} or not all(isinstance(v, str) and v for v in n.values()):
+        elif L['reader'] != 'sprint' or set(n) - {'rename'} != {'source', 'path'} or not all(isinstance(n[k], str) and n[k] for k in ('source', 'path')):
             fail('field "names" is for a Sprint-Layout board and needs "source" and "path" (a .kicad_pcb), or "board" (a later revision that has them)')
+        elif 'rename' in n and not (isinstance(n['rename'], dict) and n['rename'] and all(isinstance(x, str) and x for kv in n['rename'].items() for x in kv)): fail('field "names" entry "rename" must map a signal of the KiCad board to its other name')
         elif n['source'] not in [x.get('name') for x in b['sources']]: fail(f'field "names" names source "{n["source"]}", which "sources" does not list')
     if 'silk' in b:   # the printed silkscreen: its Gerbers, and the top copper of the same set to line them up
         s = b['silk']

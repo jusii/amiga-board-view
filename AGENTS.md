@@ -30,6 +30,7 @@ The fields are checked by `tools/manifest.py`:
 - `names` (Sprint-Layout only): the designer's own KiCad version of the same board, when there is one. It gives the real part names, pin numbers and signal names; the Gerbers still decide every connection (`tools/kicad_names.py`).
   - `names: {source, path}` for the revision the KiCad file is of. Every pad must be found in it, or the build stops.
   - `names: {board: <id>}` for another revision of that board: a part that is the same takes the pins and signals, a printed reference always stays, and a changed part's pins are `?1`, `?2`.
+  - `rename: {signal: other name}` when the designer's schematic gives one wire two names and KiCad kept the less useful one.
   - Read the lines it prints: what the designer joins that the copper does not, and what an older revision does differently. Put what matters to a repairer in the `note`.
 - `kind` and `note`: what the board is, and how it differs from the original, in the author's words where they wrote any. Quote terms exactly.
 - `power_nets`: only names the source itself uses. A Sprint board without `names` has generated names, so leave this out there: its inner-plane nets are left out of the star view instead.

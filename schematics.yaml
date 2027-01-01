@@ -181,3 +181,23 @@
   credit_url: https://github.com/ChuckyGang/ReAmiga1200
   visibility: public
   refs: kicad-0   # R455A0 on the sheets is R455A, U8B is a part of U8 (tools/schematics.py)
+- id: ReA3000_R14E
+  title: ReAmiga 3000 Rev 1.4e
+  revision: "Rev 1.4e"
+  url: https://raw.githubusercontent.com/ChuckyGang/ReAmiga3000/6d6a71918040845caa8f69136ba04b076fcaa1ba/ReAmiga3000_schematic.pdf
+  sha256: 7dbc09091bd34fd044e811c90de937fb627841713a69178d5c294bce5bcc7166
+  licence: ReAmiga terms
+  credit: John Hertell
+  credit_url: https://github.com/ChuckyGang/ReAmiga3000
+  visibility: public
+  refs: kicad-0
+- id: ReA4000CR_R14C
+  title: ReAmiga 4000CR Rev 1.4c
+  revision: "Rev 1.4c"
+  url: https://raw.githubusercontent.com/ChuckyGang/ReAmiga4000CR/a7c49117a36868b24742ca98cd44e7c74e954367/ReAmiga4000CR_schematic.pdf
+  sha256: 274d5ecce4acbdbd93937c160bb7a7067629a1f995a2d62bdbbf0747406bbfe2
+  licence: ReAmiga terms
+  credit: John Hertell and Róbert Tihanyi
+  credit_url: https://github.com/ChuckyGang/ReAmiga4000CR
+  visibility: public
+  refs: kicad-0

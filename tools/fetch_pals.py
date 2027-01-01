@@ -8,16 +8,18 @@ import os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 COMMIT = '4aabef13c4dd96a2fabe185c38b32ebd1ce0692d'
 A4000, REA1200 = ['a4000', 'a4000-r2', 'a4000-rb-chris'], ['a1200-r1d1', 'a1200-clone', *('rea1200-r' + r for r in ('10', '11', '12', '14', '141', '15', '17'))]
-A3000 = ['rea3000', 'rea3000th', 'rea3000-r10', 'rea3000-r13', 'rea3000-r14']
+A3000 = ['rea3000', 'rea3000th', 'rea3000-r10', 'rea3000-r13', 'rea3000-r14', 'rea3000-r14e']
+REA4000 = ['rea4000cr', 'rea4000cr-r14c']
 REA4091 = ['rea4091-r3', 'rea4091-r4', 'rea4091-mini']
 # file: (what it does, its places, pins of the part where the file has the numbers of the 24-pin DIP and the board a PLCC)
 WANT = {
     'A4000D/u212': ('A4000 chip RAM strobes (RAS and CAS)', {b: 'U212' for b in A4000}, 28),
-    'A4000D/u213': ('A4000 chip RAM control and bridge', {b: 'U213' for b in [*A4000, 'rea4000cr']}, 0),
-    'A4000D/u701': ('A4000 interrupt priority and bus grant', {b: 'U701' for b in [*A4000, 'rea4000cr']}, 0),
-    'A4000D/u714': ('A4000 Zorro address decoder', {b: 'U714' for b in [*A4000, 'rea4000cr']}, 0),
-    'A4000D/u901': ('A4000 IDE decoder', {b: 'U901' for b in [*A4000, 'rea4000cr']}, 0),
-    'A4000D/u902': ('A4000 IDE cycles', {b: 'U902' for b in [*A4000, 'rea4000cr']}, 0),
+    'A4000D/u213': ('A4000 chip RAM control and bridge', {b: 'U213' for b in [*A4000, *REA4000]}, 0),
+    # not the 4000CRs' U701: these equations always drive _BG30, and there the 68030 on the board (U100) drives it
+    'A4000D/u701': ('A4000 interrupt priority and bus grant', {b: 'U701' for b in A4000}, 0),
+    'A4000D/u714': ('A4000 Zorro address decoder', {b: 'U714' for b in [*A4000, *REA4000]}, 0),
+    'A4000D/u901': ('A4000 IDE decoder', {b: 'U901' for b in [*A4000, *REA4000]}, 0),
+    'A4000D/u902': ('A4000 IDE cycles', {b: 'U902' for b in [*A4000, *REA4000]}, 0),
     'A4000T/p212': ('A4000T chip RAM strobes', {'a4000t-r4': 'P212'}, 0),
     'A4000T/p213': ('A4000T chip RAM control and bridge', {'a4000t-r4': 'P213'}, 0),
     'A4000T/p651': ('A4000T SCSI and IDE decoder', {'a4000t-r4': 'P651'}, 28),

@@ -1,5 +1,5 @@
 id: rea4000cr
-order: 23
+order: 24
 name: ReAmiga 4000CR
 kind: 'Open remake of the Commodore A4000 CR Rev D: parts and traces may differ from the original'
 credit: John Hertell and Róbert Tihanyi, reamiga.info
@@ -26,12 +26,12 @@ sources:
   url: https://www.reamiga.info/webfiles/Re4000CR/ReAmiga4000CR.zip
   sha256: 9b9660b47f18e928eae795e6d9986e7c490ffe7ab7bc5084c4a723073e4ea448
   licence: ReAmiga terms
-note: 'Connections come from the copper in the board''s Gerbers; nets have generated names. The layout file has no pin numbers, so pads are numbered in file order, not by pin. The authors say it is made
-  from the Commodore A4000 CR Rev D board. The author''s terms: "Feel free to use it. BUT if you change it let it be open. It is ok to sell it at a hobby-basis." Companies are asked to contact the authors
-  first. No warranty.'
+names: {board: rea4000cr-r14c}   # part names, pin numbers and signal names where this board is the same; the copper is its own
+note: 'Connections come from the copper in the board''s Gerbers. Part names, pin numbers and signal names come from the authors'' KiCad version of Rev 1.4c, where this board has the same part with its pads the same way, and the same signal. Pins shown as ?1, ?2 are on parts that changed: where they are is known, their numbers are not. The authors say the board is made from the Commodore A4000 CR Rev D. In the released Gerbers no copper joins these to +5V, as it does on Rev 1.4c: CPU slot CN651 pins 14, 15, 18, 19, 22, 23, 26, 27, 174, 175, 178, 179, 182, 183, 186 and 187; R1 pin 1; and C458B, R547 and R548. Nor does _SLAVE_4, _EBR_4 or _EBG_4 reach the lower riser (CN600 pins 40, 42 and 44) from Buster (U700). C200 is the other way round on Rev 1.4c: check the marking on your board. J351 pin 1 reaches no copper, so the jumper does nothing. Fit R145 only when the CPU on the board (U100) is not fitted: the schematic says so. The pins of ROM sockets U175 and U176 are numbered as the 40-pin 27C400 is; on a 42-pin 27C800 each of those is one higher, hole 42 is its pin 1 and hole 41 its pin 42. The author''s terms: "Feel free to use it. BUT if you change it let it be open. It is ok to sell it at a hobby-basis." Companies are asked to contact the authors first. No warranty.'
+power_nets: ['GND', '+5V', '+5V_USER', '+12V', '+12V_USER', '-12V', '-12V_USER', 'AUDIO', '+AVID']   # left out of the star view by default; named by hand
 known_track_mismatches: 0
 schematic:
-  set: A4000CR_Rd
+  set: ReA4000CR_R14C
   same_revision: false
-  note: This schematic is the Commodore A4000 CR Rev D, which this board was made from. It is a remake, so parts and signals with the same name may still differ.
+  note: 'This schematic is the ReAmiga 4000CR Rev 1.4c. This board is an earlier release, so some parts and connections are different.'
 models: rea4000cr

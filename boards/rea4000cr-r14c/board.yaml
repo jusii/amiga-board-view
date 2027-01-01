@@ -1,0 +1,38 @@
+id: rea4000cr-r14c
+order: 25
+name: ReAmiga 4000CR Rev 1.4c
+kind: 'Open remake of the Commodore A4000 CR Rev D: parts and traces may differ from the original'
+credit: John Hertell and Róbert Tihanyi, reamiga.info
+licence: ReAmiga terms
+visibility: public
+layout:
+  source: chuckygang_reamiga4000cr
+  path: source/ReAmiga4000CR14c.lay6
+  reader: sprint
+  gerbers:
+    top: source/gerber/ReAmiga4000CR14c-kavanoz_copper_top.gbr
+    bottom: source/gerber/ReAmiga4000CR14c-kavanoz_copper_bottom.gbr
+    inner1: source/gerber/ReAmiga4000CR14c-kavanoz_copper_inner1.gbr
+    inner2: source/gerber/ReAmiga4000CR14c-kavanoz_copper_inner2.gbr
+silk:   # the printed silkscreen, lined up with the board by the top copper of the same Gerber set
+  top: source/gerber/ReAmiga4000CR14c-kavanoz_silkscreen_top.gbr
+  bottom: source/gerber/ReAmiga4000CR14c-kavanoz_silkscreen_bottom.gbr
+  copper: source/gerber/ReAmiga4000CR14c-kavanoz_copper_top.gbr
+mask:   # solder mask openings of the same Gerber set, lined up as the silkscreen; drawn as exposed metal
+  top: source/gerber/ReAmiga4000CR14c-kavanoz_soldermask_top.gbr
+  bottom: source/gerber/ReAmiga4000CR14c-kavanoz_soldermask_bottom.gbr
+sources:
+- name: chuckygang_reamiga4000cr
+  url: https://github.com/ChuckyGang/ReAmiga4000CR
+  commit: a7c49117a36868b24742ca98cd44e7c74e954367
+  licence: ReAmiga terms
+names:   # the designer's KiCad version: part names, pin numbers and signal names; the copper stays the Sprint-Layout Gerbers
+  source: chuckygang_reamiga4000cr
+  path: kicad/ReAmiga4000CR.kicad_pcb
+note: 'Connections come from the copper in the board''s Gerbers. Part names, pin numbers and signal names come from the authors'' own KiCad version of this board; the two agree on every connection except the ones below. The copper shown is the Sprint-Layout Rev 1.4c, which is tested on real boards; the KiCad version, which nobody has built yet, is not shown. Known gaps, which the author lists and his KiCad version joins: CN600 pin 85 to ground; and J351 pin 1 to _RDY, without which the jumper does nothing. Seven parts have two places, through-hole and surface mount: C185, C400A, F175, U104, U121, U198 and Y176. Fit only one of each pair. J100 and J104 have swapped names compared with Commodore''s board, and so do the joystick ports CN975 and CN976; the circuit is the same. Fit R145 only when the CPU on the board (U100) is not fitted: the schematic says so. The pins of ROM sockets U175 and U176 are numbered as the 40-pin 27C400 is; on a 42-pin 27C800 each of those is one higher, hole 42 is its pin 1 and hole 41 its pin 42. The author''s terms: "Feel free to use it. BUT if you change it let it be open. It is ok to sell it at a hobby-basis." Companies are asked to contact the authors first. No warranty.'
+power_nets: ['GND', '+5V', '+5V_USER', '+12V', '+12V_USER', '-12V', '-12V_USER', 'AUDIO', '+AVID']   # left out of the star view by default; named by hand
+known_track_mismatches: 0
+schematic:
+  set: ReA4000CR_R14C
+  same_revision: true
+models: rea4000cr-r14c

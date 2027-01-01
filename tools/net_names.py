@@ -20,6 +20,13 @@ def generated(name):
     """Names a tool made up rather than a signal name from the design: the same rule as generated() in web/src/panel.ts."""
     return bool(GENERATED.match(name))
 
+PART_PIN = re.compile(r'^([A-Z]+\d+[A-Z]*)_\w+$')
+def from_pin(name, on=None):
+    """A designer's file may name a signal after one of its own pins (U350_9), which says no more than a tool's name. on:
+    the references of the parts on the net; without them, False."""
+    m = PART_PIN.match(name)
+    return bool(m and on and m.group(1) in on)
+
 def key(name):
     """Strictly the same signal, as sameName in web/src/panel.ts compares them: pinouts.norm (sheet path and case aside,
     ~X, _X and X* one polarity), and GND and GROUND the only alias."""
@@ -51,7 +58,7 @@ def check(entries, nets, rel, on=None):
     idx = {n: i for i, n in enumerate(nets)}; out = {}; by = {}
     for net, e in entries.items():
         if not isinstance(net, str) or net not in idx: fail(f'unknown net "{net}": not on this board')
-        if not generated(net): fail(f'"{net}" is already a design name; only nets a tool named (Net-(...), N$...) take a display name')
+        if not generated(net) and not from_pin(net, (on or {}).get(idx[net])): fail(f'"{net}" is already a design name; only nets a tool named (Net-(...), N$...) take a display name')
         if not isinstance(e, dict): fail(f'"{net}" must be {{name, src}}')
         extra = set(e) - FIELDS
         if extra: fail(f'"{net}" has unknown field(s) {", ".join(sorted(map(str, extra)))} (allowed: name, src)')
@@ -66,7 +73,7 @@ def check(entries, nets, rel, on=None):
         out[idx[net]] = (name.strip(), src.strip())
         by.setdefault(key(base(name)), []).append((net, name.strip(), True))
     for i, n in enumerate(nets):   # a design-named net with the same signal name: the display name would claim a connection
-        if not generated(n) and key(n) in by: by[key(n)].append((n, n, None))
+        if not generated(n) and i not in out and key(n) in by: by[key(n)].append((n, n, None))
     for k, group in sorted(by.items()):
         if len(group) < 2: continue
         named = [g for g in group if g[2] is not None]

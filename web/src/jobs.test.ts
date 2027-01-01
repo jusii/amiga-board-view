@@ -111,9 +111,9 @@ describe('each job on a small board', () => {
 const DIR = '../dist/data/'
 const SHOWN: Record<string, JobId[]> = {
   a2000: ['black', 'green', 'red', 'recap', 'battery'], a500p: ['black', 'green', 'red', 'recap', 'battery'], rea3000: ['black', 'green', 'red', 'recap', 'battery'],
-  rea3000th: ['black', 'green', 'red', 'recap', 'battery'], 'rea3000-r10': ['black', 'green', 'red', 'recap', 'battery'], 'rea3000-r13': ['black', 'green', 'red', 'recap', 'battery'], 'rea3000-r14': ['black', 'green', 'red', 'recap', 'battery'],
+  rea3000th: ['black', 'green', 'red', 'recap', 'battery'], 'rea3000-r10': ['black', 'green', 'red', 'recap', 'battery'], 'rea3000-r13': ['black', 'green', 'red', 'recap', 'battery'], 'rea3000-r14': ['black', 'green', 'red', 'recap', 'battery'], 'rea3000-r14e': ['black', 'green', 'red', 'recap', 'battery'],
   'a500-r8a': ['black', 'green', 'recap', 'battery'], 'a1200-r1d1': ['black', 'green', 'recap', 'battery'], 'a1200-r2b': ['black', 'green', 'recap', 'battery'],
-  a4000: ['black', 'red', 'recap', 'battery'], 'a4000-r2': ['black', 'red', 'recap', 'battery'], 'a4000-rb-chris': ['black', 'red', 'recap', 'battery'], rea4000cr: ['black', 'red', 'recap', 'battery'],
+  a4000: ['black', 'red', 'recap', 'battery'], 'a4000-r2': ['black', 'red', 'recap', 'battery'], 'a4000-rb-chris': ['black', 'red', 'recap', 'battery'], rea4000cr: ['black', 'red', 'recap', 'battery'], 'rea4000cr-r14c': ['black', 'red', 'recap', 'battery'],
   'a4000t-r4': ['black', 'recap', 'battery'], 'a600-r2a': ['black', 'red', 'recap'], 'cd32-r3': ['black', 'green', 'red', 'recap'], 'cd32-r41': ['black', 'green', 'red', 'recap'],
   'a1200-clone': ['black', 'green', 'red', 'recap', 'battery'], recd32: ['red', 'recap'], a2386: ['battery'], a4092: ['recap'], a4770: ['recap'], 'a3000-daughterboard': ['recap'], 'blizzard-1260': ['battery'],
   'rea1200-r10': ['black', 'green', 'red', 'recap', 'battery'], 'rea1200-r11': ['black', 'green', 'red', 'recap', 'battery'], 'rea1200-r12': ['black', 'green', 'red', 'recap', 'battery'], 'rea1200-r14': ['black', 'green', 'red', 'recap', 'battery'], 'rea1200-r141': ['black', 'green', 'red', 'recap', 'battery'],

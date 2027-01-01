@@ -170,3 +170,9 @@ def test_the_forms_ask_what_the_importer_reads():
 def test_parse_reads_the_form():
     a = import_names.parse('### Board\n\nA600 (a600-r2a)\n\n### Suggested name\n\n_ACK\n\n### How do you know? (optional)\n\n_No response_\n')
     assert a == {'board': 'A600 (a600-r2a)', 'name': '_ACK'}
+
+def test_a_name_made_from_the_signals_own_pin_says_no_more_than_a_tools():
+    assert net_names.from_pin('U350_9', {'U350', 'R1'}) and net_names.from_pin('P9A_2', {'P9A'})
+    assert not net_names.from_pin('U350_9', {'R1'}) and not net_names.from_pin('U350_9') and not net_names.from_pin('_SEL0', {'U1'})
+    nets, parts = ['U1_3', 'GND'], [['U1', '', 0, [pad('3', 0), pad('7', 1)], []]]
+    assert check({'U1_3': {'name': 'XCLK', 'src': 'measured'}}, nets, REL, nets_parts(parts)) == {0: ('XCLK', 'measured')}

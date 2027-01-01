@@ -1,0 +1,255 @@
+# Display names for this board's nets (tools/net_names.py checks them; see HANDOFF.md, "Net names").
+# Entries whose src starts with "layout <file>.lay6:" or "datasheet: supply pins" are written by tools/layout_names.py from
+# the board's own layout file and from datasheets: do not edit those, run it again. Other entries are kept as they are.
+Net-(U476A-QC):
+  name: U476-12
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U478-N_SCNDBL_N_CSYNC):
+  name: N_SNDBL_N_CSYNC
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U478-N_BYPASS):
+  name: N_BYPASS
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(CN480A-M):
+  name: N_HSYCX2
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U450A-R0):
+  name: DR0
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U450A-R1):
+  name: DR1
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U450A-R2):
+  name: DR2
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U450A-R3):
+  name: DR3
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U450A-G3):
+  name: DG3
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U450A-G2):
+  name: DG2
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U450A-G1):
+  name: DG1
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U450A-G0):
+  name: DG0
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U450A-B0):
+  name: DB0
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U450A-B1):
+  name: DB1
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U450A-B2):
+  name: DB2
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U450A-B3):
+  name: DB3
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U476A-ENP):
+  name: U746-5V
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 4 pads'
+Net-(J351-DF1:):
+  name: _RDY
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 5 pads'
+Net-(J351-Pad2):
+  name: DF1-JP
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U202A-I6):
+  name: DRA0
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U202A-I8):
+  name: _CASU
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U201A-D):
+  name: DRA9
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 4 pads'
+Net-(U202A-I9):
+  name: _CASL
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U190-A3):
+  name: RTCA3
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U190-A2):
+  name: RTCA2
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U190-A1):
+  name: RTCA1
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U190-A0):
+  name: RTCA0
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(RP201-Pad5):
+  name: C3Out
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U201A-CLK):
+  name: CLK
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U703A-CBA):
+  name: _FCS_B
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 4 pads'
+Net-(J103-Pad2):
+  name: FPUBERR
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U711-Pad8):
+  name: U711-8
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U350B-PA2):
+  name: _CHNG
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U350B-PA4):
+  name: _TRK0
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 4 pads'
+Net-(CN351-Pad24):
+  name: _DKWEB
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(CN351-Pad22):
+  name: _DKWDB
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U351C-Q):
+  name: U351-9
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 5 pads'
+Net-(U802-NC1):
+  name: NC1
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U802-NC2):
+  name: NC2
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U802-NC3):
+  name: NC3
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U802-NC5):
+  name: NC5
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U802-NC6):
+  name: NC6
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U802-NC7):
+  name: NC7
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U800-D0):
+  name: PD0
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U800-D1):
+  name: PD1
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U800-D2):
+  name: PD2
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U800-D3):
+  name: PD3
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U800-D4):
+  name: PD4
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U800-D5):
+  name: PD5
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U800-D6):
+  name: PD6
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U800-D7):
+  name: PD7
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 3 pads'
+Net-(U802-NC0):
+  name: NC0
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U890-RSPEED):
+  name: _RSPEED
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U890-MA8):
+  name: FASTRAMADDR8
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U890-MA6):
+  name: FASTRAMADDR6
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U890-MA7):
+  name: FASTRAMADDR7
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U890-MA5):
+  name: FASTRAMADDR5
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U890-_CASHH):
+  name: _CAS3
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U890-_RAS1):
+  name: _RAS1
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U890-_RAS2):
+  name: _RAS2
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U890-_CASLH):
+  name: _CAS1
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U890-MA4):
+  name: FASTRAMADDR4
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U890-MA2):
+  name: FASTRAMADDR2
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U890-MA1):
+  name: FASTRAMADDR1
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U890-_RAS3):
+  name: _RAS3
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U890-MA0):
+  name: FASTRAMADDR0
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U890-_RAS0):
+  name: _RAS0
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U890-_CASHL):
+  name: _CAS2
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U890-_CASLL):
+  name: _CAS0
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U352-Pad1):
+  name: U353-8
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+U352_4:
+  name: SCSILED
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(R307-Pad1):
+  name: PWRLED
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(U351A-CLK):
+  name: U353-3
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(CN400A-FORWARD):
+  name: FORWARD1
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(CN400A-LEFT):
+  name: LEFT1
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(CN400A-BACK):
+  name: BACK1
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(CN400A-RIGHT):
+  name: RIGHT1
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(CN401A-FORWARD):
+  name: FORWARD0
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(CN401A-LEFT):
+  name: LEFT0
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+Net-(CN401A-BACK):
+  name: BACK0
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+CN420_4:
+  name: +5V User Keyboard
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 6 pads'
+U850_A11:
+  name: 29-A11
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+U850_A10:
+  name: 19-A10
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'
+CN700_3:
+  name: B_PSEL
+  src: 'layout ReAmiga3000Rev14e.lay6: the pad name on 2 pads'

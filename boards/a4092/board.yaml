@@ -1,5 +1,5 @@
 id: a4092
-order: 35
+order: 37
 name: A4092 Rev C
 kind: 'Open design: a Zorro III SCSI-2 card, a modern re-implementation of the Commodore A4091'
 credit: github.com/a4091/A4092

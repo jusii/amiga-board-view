@@ -9,8 +9,8 @@ from playwright.sync_api import sync_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.makedirs(R + '/build/shots', exist_ok=True)
 EXPECT = {'a4000': 5458, 'a500p': 4267, 'a2000': 7674,   # pads checked per board; must not change
           'rea1200-r10': 3845, 'rea1200-r11': 3845, 'rea1200-r12': 3854, 'rea1200-r14': 3872, 'rea1200-r141': 3872, 'rea1200-r15': 4001,
-          'rea1200-r17': 4173, 'a1200-clone': 3756, 'rea3000': 10072, 'rea3000th': 8504, 'rea3000-r10': 7588, 'rea3000-r13': 7634, 'rea3000-r14': 7939,
-          'rea4000cr': 5620, 'recd32': 2357,
+          'rea1200-r17': 4173, 'a1200-clone': 3756, 'rea3000': 10480, 'rea3000th': 8938, 'rea3000-r10': 8198, 'rea3000-r13': 8328, 'rea3000-r14': 8361,
+          'rea4000cr': 5686, 'recd32': 2357, 'rea3000-r14e': 8414, 'rea4000cr-r14c': 5837,
           'a3000-daughterboard': 2114, 'blizzard-1260': 1773}
 GPL = 'https://www.gnu.org/licenses/gpl-3.0.html'
 SLIDE = "([i, v]) => { const r = document.getElementById(i); r.value = String(v); r.dispatchEvent(new Event('input')) }"
@@ -295,7 +295,7 @@ with sync_playwright() as p:
     check(f'phone: the controls fold into a slim top bar ({hh:.0f}px)', hh <= 90 and g.is_visible('#b') and g.is_visible('#s') and not g.is_visible('#oth') and not g.is_visible('#about'))
     sb = g.locator('#s').bounding_box(); vt = g.locator('#v').bounding_box()['y']
     check(f'phone: nothing in the bar hangs over the board (search ends at {sb["y"] + sb["height"]:.0f}, board starts at {vt:.0f})', sb['y'] + sb['height'] <= vt + 1 and g.evaluate("document.getElementById('bar').scrollHeight") <= g.evaluate("document.getElementById('bar').clientHeight") + 1)
-    g.evaluate("id => window.__abv.load(id)", 'rea4000cr'); g.wait_for_timeout(300)
+    g.evaluate("id => window.__abv.load(id)", 'recd32'); g.wait_for_timeout(300)
     hh = g.evaluate("document.getElementById('bar').getBoundingClientRect().height")
     check(f'phone: the copper-only banner sits on the board, the bar stays slim ({hh:.0f}px)', hh <= 90 and g.is_visible('#copper') and 'not proof' in g.inner_text('#copper'))
     g.evaluate("id => window.__abv.load(id)", 'a4000'); g.wait_for_timeout(300)
@@ -457,7 +457,7 @@ with sync_playwright() as p:
         else: check(f'{bid}: power and ground are named for the board', len(d.get('power', [])) >= (5 if bid == 'blizzard-1260' else 6))   # the card has five: GND, +5V, +3V3, VCPU, VRTC
 
     # ---- a copper-only board from Sprint-Layout and Gerbers
-    g = open_page(b, '#board=rea4000cr&part=U300')
+    g = open_page(b, '#board=recd32&part=U30')
     o = g.inner_text('#out')
     check('Sprint board: the banner says connections come from copper only', g.is_visible('#copper') and 'not proof' in g.inner_text('#copper'))
     check('Sprint board: pads, never pins, with the file-order note', 'Pads (44)' in o and 'not by pin' in o and 'Pin ' not in o and '44 pads' in o)
@@ -466,10 +466,10 @@ with sync_playwright() as p:
     check('Sprint board: choosing a pad says pad', 'Only pad 3' in o and 'pin=3' in g.evaluate('location.hash'))
     g.close()
     WORDS = """() => [document.body.innerText, ...[...document.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label'))].join('\\n').replace(/pin or pad|no pin numbers|not by pin/g, '')"""
-    g = open_page(b, '#board=rea4000cr&part=U300&pin=3'); t1 = g.evaluate(WORDS)
-    net = g.evaluate("() => { const m = window.__abv.model(); return m.data.nets[m.parts.find(p => p.ref === 'U300').pads[2].net] }"); g.close()
-    g = open_page(b, '#board=rea4000cr&signal=' + urllib.parse.quote(net)); t2 = g.evaluate(WORDS)
-    check('Sprint board: no "pin" with a pad chosen or its signal listed', 'pad 3' in t1 and 'U300 pad 3' in t2 and not re.search(r'\bpins?\b', t1 + t2, re.I))
+    g = open_page(b, '#board=recd32&part=U30&pin=3'); t1 = g.evaluate(WORDS)
+    net = g.evaluate("() => { const m = window.__abv.model(); return m.data.nets[m.parts.find(p => p.ref === 'U30').pads[2].net] }"); g.close()
+    g = open_page(b, '#board=recd32&signal=' + urllib.parse.quote(net)); t2 = g.evaluate(WORDS)
+    check('Sprint board: no "pin" with a pad chosen or its signal listed', 'pad 3' in t1 and 'U30 pad 3' in t2 and not re.search(r'\bpins?\b', t1 + t2, re.I))
     g.evaluate("id => window.__abv.load(id)", 'a4000'); g.wait_for_timeout(300)
     check('a KiCad board has no copper-only banner', not g.is_visible('#copper'))
     g.close()
@@ -2082,7 +2082,7 @@ with sync_playwright() as p:
     check(f'marks change no hit-testing: the pin under the centre is still on GND ({hp})', hp == 'GND')
     g.uncheck('#mrk'); g.wait_for_timeout(200)
     check('switching it off hides the legend', g.evaluate("document.getElementById('mlegend').hidden"))
-    g.evaluate("id => window.__abv.load(id)", 'rea3000'); g.check('#mrk'); g.wait_for_timeout(200)
+    g.evaluate("id => window.__abv.load(id)", 'recd32'); g.check('#mrk'); g.wait_for_timeout(200)
     check('on a copper-only board nothing is called unconnected', 'Unconnected: not marked' in g.inner_text('#mlegend'))
     g.close()
 

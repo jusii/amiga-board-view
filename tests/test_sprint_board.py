@@ -124,3 +124,13 @@ def test_copper_joined_only_by_a_hairline_narrower_than_a_pixel_stops_the_build(
     objs = ref('R1', 1) + ref('R2', 2) + [smd(10, -10, 1), smd(30, -20, 2)] + outline()
     with pytest.raises(sprint_board.BoardError, match='narrower than'):
         board(tmp_path, objs, top=[('R', 10, -10), ('R', 30, -20), ('HAIR', 10, -10, 30, -20)])
+
+def test_a_part_drawn_as_copper_shapes_has_a_pad_per_shape(tmp_path):
+    """The ReAmiga 4000CR's diodes: no pad objects, two notched shapes. The pad is the whole strip, never the notch."""
+    U4 = lambda *ps: [(x * U, y * U) for x, y in ps]
+    notch = lambda y: U4((10, y), (12.8, y), (12.8, y - 1.6), (11.6, y - 1.6), (11.6, y - .6), (11.2, y - .6), (11.2, y - 1.6), (10, y - 1.6))
+    assert [round(v / U, 2) for v in sprint_board._strip(notch(-5))] == [10, -5.6, 12.8, -5]
+    assert sprint_board._strip(U4((0, 0), (3, 1), (2, 4))) is None
+    objs = [sprint_board.sprint.Obj(type=sprint_board.sprint.TEXT, x=0, y=0, outer=0, inner=0, line_width=0, layer=sprint_board.sprint.S1, shape=1, component_id=5, text='D1')] + \
+           [sprint_board.sprint.Obj(type=sprint_board.sprint.POLY, x=0, y=0, outer=0, inner=0, line_width=0, layer=sprint_board.sprint.C1, shape=0, component_id=c, points=notch(y)) for c, y in ((5, -5), (5, -9), (0, -20))]
+    got = sprint_board.drawn_pads(objs); assert [tuple(round(v, 2) for v in sprint_board._pad(o)[:4]) for o in got] == [(11.4, -5.3, 2.8, .6), (11.4, -9.3, 2.8, .6)]

@@ -46,7 +46,7 @@
 "pal-a4000d-u213":
   about: "A4000 chip RAM control and bridge, a programmed logic chip, 391477-02"
   src: [amiga-gals]
-  places: {a4000: U213, a4000-r2: U213, a4000-rb-chris: U213, rea4000cr: U213}
+  places: {a4000: U213, a4000-r2: U213, a4000-rb-chris: U213, rea4000cr: U213, rea4000cr-r14c: U213}
   pins:
     1: ["_CWE", in, 1]
     2: ["_CCRAS", in, 1]
@@ -79,7 +79,7 @@
 "pal-a4000d-u701":
   about: "A4000 interrupt priority and bus grant, a programmed logic chip, 391476-01"
   src: [amiga-gals]
-  places: {a4000: U701, a4000-r2: U701, a4000-rb-chris: U701, rea4000cr: U701}
+  places: {a4000: U701, a4000-r2: U701, a4000-rb-chris: U701}
   pins:
     1: ["_EC1", in, 1]
     2: ["_CIPL0", in, 1]
@@ -112,7 +112,7 @@
 "pal-a4000d-u714":
   about: "A4000 Zorro address decoder, a programmed logic chip, 391475-01"
   src: [amiga-gals]
-  places: {a4000: U714, a4000-r2: U714, a4000-rb-chris: U714, rea4000cr: U714}
+  places: {a4000: U714, a4000-r2: U714, a4000-rb-chris: U714, rea4000cr: U714, rea4000cr-r14c: U714}
   pins:
     1: ["EA22", in, 1]
     2: ["EA23", in, 1]
@@ -141,7 +141,7 @@
 "pal-a4000d-u901":
   about: "A4000 IDE decoder, a programmed logic chip, 391406-01"
   src: [amiga-gals]
-  places: {a4000: U901, a4000-r2: U901, a4000-rb-chris: U901, rea4000cr: U901}
+  places: {a4000: U901, a4000-r2: U901, a4000-rb-chris: U901, rea4000cr: U901, rea4000cr-r14c: U901}
   pins:
     1: ["_AS", in, 1]
     2: ["_DS", in, 1]
@@ -175,7 +175,7 @@
 "pal-a4000d-u902":
   about: "A4000 IDE cycles, a programmed logic chip, 391405-01"
   src: [amiga-gals]
-  places: {a4000: U902, a4000-r2: U902, a4000-rb-chris: U902, rea4000cr: U902}
+  places: {a4000: U902, a4000-r2: U902, a4000-rb-chris: U902, rea4000cr: U902, rea4000cr-r14c: U902}
   pins:
     1: ["CPUCLKB", in, 1]
     2: ["_ACCESS", in, 1]
@@ -423,7 +423,7 @@
 "pal-a3000-u202":
   about: "A3000 chip RAM strobes, one half, a programmed logic chip, 390526-02"
   src: [amiga-gals]
-  places: {rea3000: U202, rea3000th: U202, rea3000-r10: U202, rea3000-r13: U202, rea3000-r14: U202}
+  places: {rea3000: U202, rea3000th: U202, rea3000-r10: U202, rea3000-r13: U202, rea3000-r14: U202, rea3000-r14e: U202}
   pins:
     1: ["_CDAC", in, 1]
     2: ["_LLDS", in, 1]
@@ -456,7 +456,7 @@
 "pal-a3000-u203":
   about: "A3000 chip RAM strobes, other half, and bridge, a programmed logic chip, 390527-02"
   src: [amiga-gals]
-  places: {rea3000: U203, rea3000th: U203, rea3000-r10: U203, rea3000-r13: U203, rea3000-r14: U203}
+  places: {rea3000: U203, rea3000th: U203, rea3000-r10: U203, rea3000-r13: U203, rea3000-r14: U203, rea3000-r14e: U203}
   pins:
     1: ["_CDAC", in, 1]
     2: ["_UUDS", in, 1]
@@ -488,7 +488,7 @@
 "pal-a3000-u701":
   about: "A3000 interrupt priority and bus grant, a programmed logic chip, 390528-02"
   src: [amiga-gals]
-  places: {rea3000: U701, rea3000th: U701, rea3000-r10: U701, rea3000-r13: U701, rea3000-r14: U701}
+  places: {rea3000: U701, rea3000th: U701, rea3000-r10: U701, rea3000-r13: U701, rea3000-r14: U701, rea3000-r14e: U701}
   pins:
     1: ["I7M", in, 1]
     2: ["_CIPL0", in, 1]
@@ -518,7 +518,7 @@
 "pal-a3000-u714":
   about: "A3000 Zorro address decoder, a programmed logic chip, 390529-03"
   src: [amiga-gals]
-  places: {rea3000: U714, rea3000th: U714, rea3000-r10: U714, rea3000-r13: U714, rea3000-r14: U714}
+  places: {rea3000: U714, rea3000th: U714, rea3000-r10: U714, rea3000-r13: U714, rea3000-r14: U714, rea3000-r14e: U714}
   pins:
     1: ["A22", in, 1]
     2: ["A23", in, 1]

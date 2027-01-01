@@ -1,0 +1,6 @@
+# ReAmiga 4000CR Rev 1.4c: which part is drawn as which model (models/models.yaml); see rea1200.yaml.
+# CN350 is the serial and parallel port stacked in one connector here, for which there is no model.
+CN651: kel-8807-200   # CPU slot
+U100: pqfp132         # 68030
+CN352: db23-f         # External disk drive
+CN450: db23-m         # RGB video

@@ -44,6 +44,16 @@ def shape(g):
             dx,dy=rot(s[0]-c[0],s[1]-c[1],-a*i/n); P.append((c[0]+dx,c[1]+dy))
         return [P]
     return []
+def between_rows(b,loc):
+    """An SO chip whose silkscreen is only a strip inside the package (the Blizzard's U3): its body fills the space between
+    the two rows of pads. An outline of at least three quarters of that space stays as it is."""
+    for lo,hi in ((0,2),(1,3)):
+        c=sorted({round(p[lo],2) for p in loc})
+        if len(c)!=2: continue
+        x0=max(p[lo]+p[lo+2]/2 for p in loc if round(p[lo],2)==c[0]); x1=min(p[lo]-p[lo+2]/2 for p in loc if round(p[lo],2)==c[1])
+        if b[hi]-b[lo]<0.75*(x1-x0): b=list(b); b[lo],b[hi]=x0,x1
+        break
+    return b
 def body(ref,fp,loc,sl,X,Y,A):
     """The part's body for the 3D view: three corners of a box in board coordinates (0.01 mm), its estimated height
     (0.01 mm) and a class. The box is the silkscreen outline in footprint coordinates, or the pads' extent when the
@@ -60,8 +70,9 @@ def body(ref,fp,loc,sl,X,Y,A):
         if abs(bx-ax)>=abs(by-ay): hw,hh=abs(bx-ax)/2,min(ah,bh)*0.45
         else: hw,hh=min(aw,bw)*0.45,abs(by-ay)/2
         b=[cx-hw,cy-hh,cx+hw,cy+hh]
-    cs=[rot(x,y,A) for x,y in ((b[0],b[1]),(b[2],b[1]),(b[2],b[3]))]
     k=package(ref,fp,[(x,y,t,w,h) for x,y,w,h,t in loc]); h=HEIGHT.get(k,h)
+    if k=='so': b=between_rows(b,loc)
+    cs=[rot(x,y,A) for x,y in ((b[0],b[1]),(b[2],b[1]),(b[2],b[3]))]
     return [c for x,y in cs for c in (q(X+x),q(Y+y))]+[q(h),cls]+([k] if k else [])
 def convert(path,meta,fix=None,values=None):
     b=parse(open(path,encoding='utf8').read()); names={}
@@ -160,7 +171,11 @@ def sprint(m,S,done):
         nm=m.get('names',{}); later=kicad=None
         if 'board' in nm:
             later=sprint(next(x for x in load_boards(ROOT,include_private=True) if x['id']==nm['board']),S,done)
-        elif nm: kicad=convert(os.path.join(S,nm['source'],nm['path']),dict(id=m['id']+' (names)'))
+        elif nm:
+            kicad=convert(os.path.join(S,nm['source'],nm['path']),dict(id=m['id']+' (names)'))
+            for a,b in nm.get('rename',{}).items():   # a wire his schematic gives two names, where KiCad took the less useful one
+                if a not in kicad['nets'] or b in kicad['nets']: raise SystemExit(f'{m["id"]}: names rename "{a}": "{b}": the first must be a signal of the KiCad board and the second must not')
+                kicad['nets'][kicad['nets'].index(a)]=b
         meta=dict(id=m['id'],name=m['name'],kind=m['kind'],src=m['credit'],lic=m['licence'])
         done[m['id']]=sprint_board.convert(layout_file(m,S),gerber_files(m,S),meta,board=m['layout'].get('board'),names=kicad,later=later)
     return copy.deepcopy(done[m['id']])   # the steps after this change the board they are given

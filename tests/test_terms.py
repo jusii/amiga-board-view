@@ -9,7 +9,7 @@ squash = lambda t: re.sub(r'\s+', ' ', t).strip().lower()
 
 def texts(folder):
     out = ''
-    for f in glob.glob(os.path.join(SRC, folder, '**', '*.txt'), recursive=True):
+    for f in glob.glob(os.path.join(SRC, folder, '**', '*.txt'), recursive=True) + glob.glob(os.path.join(SRC, folder, 'README.md')):
         out += ' ' + open(f, encoding='latin-1').read()
     return squash(out)
 

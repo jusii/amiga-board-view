@@ -1,0 +1,312 @@
+# Names the schematic suggests for nets a tool named on this board (ReAmiga 3000TH Rev 1.0).
+# Made by tools/net_suggest.py from the schematic A3000 (another revision than this board): do not edit by hand, run it again.
+# A suggestion is not a name. To confirm one, check it on the sheet (page, x, y: PDF points, y down), then copy it into
+# boards/rea3000th/net_names.yaml with where it comes from, e.g.
+#   Net-(D572-1): {name: _ACK (U7 - D572), src: 'schematic A600 Rev 2, page 3'}
+# status: agreed (every reading at the net's pins names the same signal), needs ends (agreed, but a split signal whose
+# two bounding parts cannot be told: candidates listed), disagree (readings differ: all listed, nothing suggested).
+# A signal on two or more nets (split by a series part) is named per net "[signal] ([from] - [to])", the parts bounding
+# that net: the series part shared with the other nets of that signal, and the chip or connector at the other end.
+# Readings: 19 agreed, 4 needs ends, 0 disagree; 516 tool-named nets have no reading.
+# Check of the sheet against this board: its readings agree with the board's own named nets at 367 of 370 pins.
+Net-(C411-Pad?1):
+  status: agreed
+  signal: POT_0X
+  suggest: POT_0X
+  pages:
+  - 9
+  evidence:
+  - pin: U400.32
+    name: POT_0X
+    page: 9
+    x: 420.9
+    y: 426.62
+Net-(C412-Pad?2):
+  status: agreed
+  signal: POT_0Y
+  suggest: POT_0Y
+  pages:
+  - 9
+  evidence:
+  - pin: U400.33
+    name: POT_0Y
+    page: 9
+    x: 420.9
+    y: 438.07
+Net-(C413-Pad?2):
+  status: agreed
+  signal: POT_1X
+  suggest: POT_1X
+  pages:
+  - 9
+  evidence:
+  - pin: U400.35
+    name: POT_1X
+    page: 9
+    x: 420.9
+    y: 449.52
+Net-(C414-Pad?2):
+  status: agreed
+  signal: POT_1Y
+  suggest: POT_1Y
+  pages:
+  - 9
+  evidence:
+  - pin: U400.36
+    name: POT_1Y
+    page: 9
+    x: 420.9
+    y: 460.98
+Net-(CN451-Pad1):
+  status: needs ends
+  signal: AUDOUT
+  suggest: AUDOUT (?)
+  pages:
+  - 9
+  evidence:
+  - pin: R443.1
+    name: AUDOUT
+    page: 9
+    x: 893.97
+    y: 254.81
+  split_with:
+  - Net-(R302-Pad1)
+  candidates:
+  - CN451
+Net-(CN451-Pad2):
+  status: agreed
+  signal: FLTRIGHT
+  suggest: FLTRIGHT
+  pages:
+  - 9
+  evidence:
+  - pin: R433.2
+    name: FLTRIGHT
+    page: 9
+    x: 916.88
+    y: 317.81
+Net-(EMI456-Pad?3):
+  status: agreed
+  signal: +5V_USER
+  suggest: +5V_USER
+  pages:
+  - 8
+  evidence:
+  - pin: R353.1
+    name: +5V_USER
+    page: 8
+    x: 741.73
+    y: 597.45
+Net-(J351-DF1:):
+  status: agreed
+  signal: _RDY
+  suggest: _RDY
+  pages:
+  - 8
+  evidence:
+  - pin: U350.7
+    name: _RDY
+    page: 8
+    x: 418.01
+    y: 527.89
+Net-(J352-Pad1):
+  status: agreed
+  signal: _FIR0
+  suggest: _FIR0
+  pages:
+  - 8
+  evidence:
+  - pin: U350.8
+    name: _FIR0
+    page: 8
+    x: 418.01
+    y: 517.2
+Net-(R302-Pad1):
+  status: needs ends
+  signal: AUDOUT
+  suggest: AUDOUT (?)
+  pages:
+  - 7
+  evidence:
+  - pin: R302.1
+    name: AUDOUT
+    page: 7
+    x: 648.84
+    y: 686.52
+  split_with:
+  - Net-(CN451-Pad1)
+  candidates:
+  - C318
+  - R302
+Net-(R403-Pad1):
+  status: agreed
+  signal: +AV
+  suggest: +AV
+  pages:
+  - 9
+  evidence:
+  - pin: U402.4
+    name: +AV
+    page: 9
+    x: 916.88
+    y: 609.88
+Net-(R408-Pad2):
+  status: agreed
+  signal: _CUTOFF
+  suggest: _CUTOFF
+  pages:
+  - 9
+  evidence:
+  - pin: R408.2
+    name: _CUTOFF
+    page: 9
+    x: 853.88
+    y: 478.16
+Net-(R432-Pad1):
+  status: needs ends
+  signal: RAWRIGHT
+  suggest: RAWRIGHT (?)
+  pages:
+  - 9
+  evidence:
+  - pin: R431.1
+    name: RAWRIGHT
+    page: 9
+    x: 676.35
+    y: 375.07
+  split_with:
+  - RAWRIGHT
+  candidates:
+  - C431
+  - R431
+  - R432
+Net-(R441-Pad1):
+  status: needs ends
+  signal: RAWLEFT
+  suggest: RAWLEFT (?)
+  pages:
+  - 9
+  evidence:
+  - pin: R441.1
+    name: RAWLEFT
+    page: 9
+    x: 676.35
+    y: 174.63
+  split_with:
+  - RAWLEFT
+  candidates:
+  - C441
+  - R441
+  - R442
+Net-(R443-Pad2):
+  status: agreed
+  signal: FLTLEFT
+  suggest: FLTLEFT
+  pages:
+  - 9
+  evidence:
+  - pin: R443.2
+    name: FLTLEFT
+    page: 9
+    x: 916.88
+    y: 254.81
+Net-(R450-Pad2):
+  status: agreed
+  signal: XCLK
+  suggest: XCLK (U110 - R450)
+  pages:
+  - 3
+  evidence:
+  - pin: U110.82
+    name: XCLK
+    page: 3
+    x: 672.47
+    y: 440.72
+  split_with:
+  - Net-(U710-Pad6)
+Net-(U205-Pad34):
+  status: agreed
+  signal: AGNUS_CLK
+  suggest: AGNUS_CLK
+  pages:
+  - 5
+  evidence:
+  - pin: U205.34
+    name: AGNUS_CLK
+    page: 5
+    x: 330.39
+    y: 742.99
+Net-(U205-Pad78):
+  status: agreed
+  signal: _FIR1
+  suggest: _FIR1
+  pages:
+  - 5
+  evidence:
+  - pin: U205.78
+    name: _FIR1
+    page: 5
+    x: 482.31
+    y: 592.22
+Net-(U300-Pad15):
+  status: agreed
+  signal: _SEL2
+  suggest: _SEL2
+  pages:
+  - 7
+  evidence:
+  - pin: U300.15
+    name: _SEL2
+    page: 7
+    x: 344.49
+    y: 361.15
+Net-(U300-Pad16):
+  status: agreed
+  signal: _SEL3
+  suggest: _SEL3
+  pages:
+  - 7
+  evidence:
+  - pin: U300.16
+    name: _SEL3
+    page: 7
+    x: 344.49
+    y: 348.14
+Net-(U350B-PA2):
+  status: agreed
+  signal: _CHNG
+  suggest: _CHNG
+  pages:
+  - 8
+  evidence:
+  - pin: U350.4
+    name: _CHNG
+    page: 8
+    x: 418.01
+    y: 560.0
+Net-(U400-RIGHT):
+  status: agreed
+  signal: AUDIN
+  suggest: AUDIN
+  pages:
+  - 9
+  evidence:
+  - pin: R405.1
+    name: AUDIN
+    page: 9
+    x: 601.89
+    y: 289.17
+Net-(U710-Pad6):
+  status: agreed
+  signal: XCLK
+  suggest: XCLK (U710 - R450)
+  pages:
+  - 10
+  evidence:
+  - pin: R450.1
+    name: XCLK
+    page: 10
+    x: 216.57
+    y: 537.43
+  split_with:
+  - Net-(R450-Pad2)

@@ -66,37 +66,49 @@
   "without_a_fault": 2
  },
  "rea3000": {
-  "date": "2026-12-22",
+  "date": "2027-01-01",
   "model": "opus",
   "questions": 2,
   "without_a_fault": 2
  },
  "rea3000th": {
-  "date": "2026-12-28",
+  "date": "2027-01-01",
   "model": "opus",
   "questions": 2,
   "without_a_fault": 2
  },
  "rea3000-r10": {
-  "date": "2026-12-28",
+  "date": "2027-01-01",
   "model": "opus",
   "questions": 2,
   "without_a_fault": 2
  },
  "rea3000-r13": {
-  "date": "2026-12-28",
+  "date": "2027-01-01",
   "model": "opus",
   "questions": 2,
   "without_a_fault": 2
  },
  "rea3000-r14": {
-  "date": "2026-12-28",
+  "date": "2027-01-01",
+  "model": "opus",
+  "questions": 2,
+  "without_a_fault": 2
+ },
+ "rea3000-r14e": {
+  "date": "2027-01-01",
   "model": "opus",
   "questions": 2,
   "without_a_fault": 2
  },
  "rea4000cr": {
-  "date": "2026-12-22",
+  "date": "2027-01-01",
+  "model": "opus",
+  "questions": 2,
+  "without_a_fault": 2
+ },
+ "rea4000cr-r14c": {
+  "date": "2027-01-01",
   "model": "opus",
   "questions": 2,
   "without_a_fault": 2

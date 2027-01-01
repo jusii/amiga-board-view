@@ -1,5 +1,5 @@
 id: rea4091-r3
-order: 37
+order: 39
 name: ReA4091 Rev 3
 kind: 'Open remake of the Commodore A4091 Zorro III SCSI-2 card, made with the blessing of its designer, Dave Haynie: parts and traces may differ from the original'
 credit: github.com/a4091/a4091-hardware

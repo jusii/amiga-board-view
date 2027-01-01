@@ -1,7 +1,7 @@
 """convert.check: a track end lying inside a pad must carry the pad's net."""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'tools'))
-from convert import check, convert
+from convert import between_rows, check, convert
 
 def board(end, shape):
     pad = ['1', 1000, 1000, 400, 400, 0.0, shape, 0, 0]   # 4 mm pad at (10, 10) mm on net 0
@@ -31,3 +31,8 @@ def test_a_six_layer_board_keeps_the_copper_of_every_layer(tmp_path):
 
 def test_a_four_layer_board_has_four_lists(tmp_path):
     assert len(kicad(tmp_path, 4, ['F', 'In2'])) == 5
+
+def test_a_narrow_outline_never_makes_an_so_chip_narrower_than_the_space_between_its_rows():
+    rows = [(x, y, 1.8, .5, False) for x in (-2.84, 2.84) for y in (-1, 0, 1)]
+    assert [round(v, 2) for v in between_rows([-1, -5, 1, 5], rows)] == [-1.94, -5, 1.94, 5]
+    assert between_rows([-1.9, -5, 1.9, 5], rows) == [-1.9, -5, 1.9, 5]

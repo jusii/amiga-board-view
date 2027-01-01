@@ -33,6 +33,7 @@ checks the committed files are current. See HANDOFF.md."""
 import collections, math, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import yaml
+import net_names
 from net_names import key, path as names_path
 
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -328,18 +329,20 @@ def read(m, board):
     b = _layout(m); objs = b.objects
     refs = sprint_board.references(objs)
     q = lambda v: int(round(v * 100))
-    where = {(p[0], a[0]): a for p in board['parts'] for a in p[3]}
+    at = collections.defaultdict(set)   # by place: a board with `names` has the designer's references and pin numbers
+    for p in board['parts']:
+        for a in p[3]: at[a[1], a[2], a[7]].add(a[8])
     vias = collections.defaultdict(set)
     for v in board['vias']: vias[v[0], v[1]].add(v[3])
-    named = collections.defaultdict(lambda: {'pads': 0, 'names': collections.Counter()}); order = collections.Counter()
+    named = collections.defaultdict(lambda: {'pads': 0, 'names': collections.Counter()})
     for o in objs:
         if not (o.type == sprint.SMD_PAD or (o.type == sprint.THT_PAD and o.outer > o.inner)): continue
         x, y = sprint_board._pad(o)[:2]; name = o.identifier.strip()
-        if o.component_id in refs:
-            order[o.component_id] += 1
-            a = where.get((refs[o.component_id], str(order[o.component_id])))
-            if a is None or (a[1], a[2]) != (q(x), q(-y)): raise ValueError(f'{m["id"]}: {refs[o.component_id]} pad {order[o.component_id]} is not where the board data has it')
-            net, part = a[8], True
+        here = q(x), q(-y), 2 if sprint_board._through(o) else 1 if o.layer == sprint.C2 else 0
+        if o.component_id in refs or here in at:
+            ns = at.get(here, set())
+            if len(ns) != 1: raise ValueError(f'{m["id"]}: no single pad at ({x:.2f}, {y:.2f}), where the layout has one of {refs.get(o.component_id, "no part")}')
+            net, part = next(iter(ns)), True
         elif sprint_board._through(o) and not o.component_id:
             ns = vias.get((q(x), q(-y)), set())
             if len(ns) != 1: raise ValueError(f'{m["id"]}: no single via at ({x:.2f}, {y:.2f})')
@@ -408,6 +411,19 @@ def names(m, board):
             out[n] = (nm, src + '; the pad names on it in the layout: ' + ', '.join(f'{x} {k}' for x, k in c[:4]) + (f', {more} others' if more else ''))
     return out, why, rl
 
+NO_LABELS = ('a1200-clone', 'rea1200-r10', 'rea1200-r11', 'rea1200-r12', 'rea1200-r14', 'rea1200-r141', 'rea1200-r15', 'rea1200-r17')   # their files name no signals
+def beside(board, got, why):
+    """On a board with the designer's own names (`names`), a label is only for a signal those leave without one: a tool's
+    name, or one after the signal's own pin. And only when no other signal has that name."""
+    on = net_names.nets_parts(board['parts']); N = board['nets']
+    bare = {n for n in range(len(N)) if net_names.generated(N[n]) or net_names.from_pin(N[n], on.get(n))}
+    taken = {key(N[n]) for n in range(len(N)) if n not in bare}; out = {}
+    for n, (nm, src) in got.items():
+        if n not in bare: continue
+        if key(nm) in taken: why[n] = f'{nm} names another net'; continue
+        out[n] = (nm, src)
+    return out, why
+
 def entries(nets, got):
     return {nets[n]: {'name': nm, 'src': src} for n, (nm, src) in sorted(got.items())}
 
@@ -423,9 +439,10 @@ def run(ids=None, write=True):
     B = {b['id']: b for b in json.load(open(os.path.join(R, 'build', 'boards.json'), encoding='utf8'))}
     res = {}
     for m in load_boards(R):
-        if m['layout'].get('reader') != 'sprint' or m.get('names') or (ids and m['id'] not in ids): continue   # `names`: the designer's own names
+        if m['layout'].get('reader') != 'sprint' or m['id'] in NO_LABELS or (ids and m['id'] not in ids): continue
         b = B[m['id']]
         got, why, rl = names(m, b)
+        if m.get('names'): got, why = beside(b, got, why)
         p = names_path(R, m['id'])
         keep = {}
         if os.path.exists(p):

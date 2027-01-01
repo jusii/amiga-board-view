@@ -28,7 +28,9 @@ Working: the site (`dist/index.html`, which loads `dist/data/<id>.json` per boar
 | rea3000 | A3000 Rev 9.4 remake | reamiga_a3000rev94 | ReAmiga terms |
 | rea3000th | ReAmiga 3000TH Rev 1.0, through-hole remake with SIMM sockets | reamiga_reamiga3000th | ReAmiga terms |
 | rea3000-r10, -r13, -r14 | ReAmiga 3000 Rev 1.0, 1.3 and 1.4, the same with surface mount parts and more additions | reamiga_reamiga3000, ...rev13, ...rev14 | ReAmiga terms |
+| rea3000-r14e | ReAmiga 3000 Rev 1.4e, not built by anyone yet (January 2027) | chuckygang_reamiga3000 | ReAmiga terms |
 | rea4000cr | ReAmiga 4000CR, from A4000 CR Rev D | reamiga_reamiga4000cr | ReAmiga terms |
+| rea4000cr-r14c | ReAmiga 4000CR Rev 1.4c | chuckygang_reamiga4000cr | ReAmiga terms |
 | recd32 | ReCD32 | reamiga_recd32 | ReAmiga terms |
 | rea4091-r4, -r3, -mini | ReA4091 Rev 4, Rev 3, Mini (reproduction of the Commodore A4091 Zorro III SCSI-2 card, blessed by its designer Dave Haynie) | a4091_hardware (EasyEDA Standard JSON) | CC BY-SA 4.0 |
 | a4092 | A4092 Rev C (modern re-implementation of the A4091) | a4091_a4092 (KiCad) | CC BY-SA 4.0 |
@@ -150,6 +152,11 @@ Net names and friendly part names (18 December 2026, from a community member who
   - Rev 1.0 to 1.5 and the A1200 clone take from Rev 1.7 what is the same: a part in the same place, or the same reference moved whole; a signal that holds over three quarters of the later one's pads on shared parts. A reference that stands once in the board's own file is printed on it and stays (the clone has a 68 ohm E261R where Rev 1.7 has the capacitor E267C); only unnamed, half-named (CN) and repeated ones take the later name. Values are always the board's own. Parts that changed have pins `?1`, `?2`: 20, 18, 19, 18, 18 and 13 parts on Rev 1.0 to 1.5, 54 on the clone (its video circuit is Commodore's).
   - No connection changed on any of the eight (compared pad by pad with the data before). Their `net_names.yaml` files are gone, as the signals have names now; `tools/layout_names.py` skips boards with `names`.
   - Found on the way, in their notes: no copper leads to the supply pin of the 74F32 (U10; XC3 on the clone) on Rev 1.0 to 1.2 and the clone; _AVEC is joined to ground on Rev 1.4 only.
+  - The ReAmiga 3000s and 4000CRs got the same (1 January 2027; the owner: "Do the signal names as you suggested"). github.com/ChuckyGang/ReAmiga3000 (Rev 1.4e) and ReAmiga4000CR (Rev 1.4c) are boards of their own here, as both are newer than what we had; the five older 3000s and the older 4000CR take their names. Every pad of the two is in the KiCad files, and the copper lacks exactly what the author lists. No connection changed on the six older boards.
+  - These layouts also name signals the KiCad files leave to the tool or call after a pin (`U350_9`). `tools/layout_names.py` keeps those, and only those, in `net_names.yaml` (`beside`); `NO_LABELS` lists the boards whose layouts name none.
+  - `names.rename` is for a wire with two names on the designer's sheet, where KiCad kept the less useful one: `_INUSE1` is `_WPROT` on the 3000 (sheet 7).
+  - Found on the way: 19 diodes of the ReAmiga 4000CR (D175, D176, D195, D305 to D307, D360 to D363, D500 to D505, D815 to D817) were missing, because the layout draws their pads as copper shapes, not as pads. `drawn_pads` in `tools/sprint_board.py` makes them parts. Only the 4000CR layouts do this.
+  - U701 of the two 4000CRs has no pin roles any more: with real pin numbers it showed that the A4000D's equations drive _BG30 while the 68030 on the board (U100, pin 16) drives it too. Its own equations are not known.
   - Not done: port pinouts for these boards (most port pins are on tool-named nets, and CN1A is numbered as the mouse board's header, not as a DB9).
 - Rails on the Sprint boards, what counts as proof (24 December 2026, `rails12` and `inputs` in `tools/layout_names.py`; the same rule on every board, and nothing else names these nets):
   - +12V or -12V takes two different kinds of evidence on this board that agree. (a) The board's own word: the layout's name on a pad of the net, or, only where it names no pad of that net, a printed label clearly beside one. (b) A chip's supply pin of that polarity, from its datasheet, on the net or fed from it through one diode or at most 100 ohm: the 1488 (pin 14 plus, pin 1 minus; its ground pin on the proven ground settles which end is pin 1), the 78L05's input (pin 8; the two unconnected pins settle it), and the LF347 (pins 4 and 11, which swap when it is turned, so it only counts beside a rail already proven).
@@ -223,7 +230,7 @@ Net names and friendly part names (18 December 2026, from a community member who
     | rea3000-r14 | 524 | 4,434 | 1,044 | 7,555 | 0 |
 
   - Net names (`tools/layout_names.py`): 483, 471, 471 and 473 named, with ground, +5V, +12V and -12V on each. Compared with the Rev 9.4 by the chips each named signal reaches: they differ only where the ROM tower (U182, U183) is gone, at A11 (next line), and on the Rev 1.4 at the LED drivers U998 and U999. The SIMM lines `11-N/C`, `19-A10`, `29-A11` and `47-_WE` are the layout's own pad names, with the socket's pin number in front.
-  - Pads the layout gives to no part, on all four: the pin on A11 of both ROM sockets (U180 and U181 list 41 pins of 42; the hole itself is on A11), three pins of RP891 (its holes go to the SIMM sockets), and, as on the Rev 9.4, the daughterboard and video slots. On the Rev 1.3 also the 16 signal LEDs, their resistors and the two buttons (68 surface pads): seen as exposed metal only. The notes say so; nothing was filled in.
+  - Pads the layout gives to no part, on all four (until 1 January 2027; the designer's KiCad file now names them): the pin on A11 of both ROM sockets (U180 and U181 list 41 pins of 42; the hole itself is on A11), three pins of RP891 (its holes go to the SIMM sockets), and, as on the Rev 9.4, the daughterboard and video slots. On the Rev 1.3 also the 16 signal LEDs, their resistors and the two buttons (68 surface pads): seen as exposed metal only. The notes say so; nothing was filled in.
   - Repeated references in the files are kept as "CN2 (2)"; the two LED drivers of the Rev 1.3 have no reference.
   - The four PALs (U202, U203, U701, U714) have their pin roles from the same equations as the Rev 9.4 (`tools/fetch_pals.py`); `tests/test_chips.py` compares them with each board. The Rev 1.4 writes its chip RAM as `256Kx4 DRAM`, which `chips/_match.yaml` now takes.
   - 3D: no models, as on the Rev 9.4. 47 to 52 parts per board are plain boxes, on the surface mount ones mostly capacitors with four pads (two sizes in one place).
@@ -372,10 +379,10 @@ In the Repair panel's start state, under the guide, "Common jobs" with a Beta pi
 
 | Board | Black | Green | Red | Recap | Battery |
 |---|---|---|---|---|---|
-| a2000, a500p, rea3000, rea3000th, rea3000-r10, -r13, -r14 | yes | yes (8) | yes | yes | yes |
+| a2000, a500p, rea3000, rea3000th, rea3000-r10, -r13, -r14, -r14e | yes | yes (8) | yes | yes | yes |
 | a500-r8a | yes | yes (8; U2 on DRD unnamed) | no ROM named | yes (plus not known) | yes (BT9, no type) |
 | a1200-r1d1, a1200-r2b | yes | yes (4) | no ROM named | yes | yes (BT9, no type) |
-| a4000, a4000-r2, a4000-rb-chris, rea4000cr | yes | no RAM named | yes (U175, U176) | yes | yes |
+| a4000, a4000-r2, a4000-rb-chris, rea4000cr, rea4000cr-r14c | yes | no RAM named | yes (U175, U176) | yes | yes |
 | a4000t-r4 | yes | no RAM named | no ROM named | yes | yes (BT180, no type) |
 | a600-r2a | yes | no RAM named | yes | yes | no battery |
 | cd32-r3, cd32-r41 | yes | yes (4) | yes | yes | no battery |

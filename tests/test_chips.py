@@ -113,9 +113,15 @@ def test_the_8375_is_not_wired_like_the_8372():
         d = data(bid); on, _ = chips.roles(d, DEFS, MATCH, d['power']); assert on['U2'] == '8375'
     assert chips.which('AGNUS8372', 84, DEFS, MATCH) == '8372'
 
-@pytest.mark.parametrize('ref, value', [('U110', 'fat-gary'), ('U700', 'fat-buster'), ('U890', 'ramsey'), ('U802', 'super-dmac')])
+@pytest.mark.parametrize('ref, value', [('U1', '68EC020'), ('U31', 'LC78835'), ('U4', '4203')])
 def test_pads_in_file_order_get_no_pin_roles(ref, value):
-    d = data('rea3000'); on, refused = chips.roles(d, DEFS, MATCH, d['power']); assert ref not in on and refused[ref].startswith(value)
+    d = data('recd32'); on, refused = chips.roles(d, DEFS, MATCH, d['power']); assert ref not in on and refused[ref].startswith(value)
+
+@pytest.mark.parametrize('bid', ['rea3000', 'rea3000th', 'rea3000-r10', 'rea3000-r13', 'rea3000-r14', 'rea3000-r14e'])
+def test_the_designers_pin_numbers_fit_the_chips_of_the_3000s(bid):
+    d = data(bid); on, refused = chips.roles(d, DEFS, MATCH, d['power'])
+    for ref, key in (('U100', '68030'), ('U110', 'fat-gary'), ('U700', 'fat-buster'), ('U890', 'ramsey'), ('U450', '8373')): assert on[ref] == key
+    assert refused['U180'].startswith('27C')   # a 42-hole socket, numbered as a 40-pin ROM: the note says so
 
 @pytest.mark.parametrize('value, pads, key', [('IC, LSI, FAT BUSTER, F0131', 84, 'fat-buster'), ('BUSTER5721', 48, '5721'), ('IC, LSI, FAT GARY, FOO8B', 84, 'fat-gary'), ('IC, FAT RAMSEY, F012G', 84, 'ramsey')])
 def test_the_same_name_in_another_package_is_another_chip(value, pads, key): assert chips.which(value, pads, DEFS, MATCH) == key
@@ -125,7 +131,7 @@ def pads_of(d, ref): return {int(a[0]): d['nets'][a[8]] for p in d['parts'] if p
 @pytest.mark.parametrize('key', [k for k, c in DEFS.items() if 'places' in c])
 def test_a_programmed_chip_fits_every_place_it_is_given(key):
     """Its place is all that says which PAL it is, so each must be there and bear it out; where the board names its nets, they are the chip's own names (ED_8 on EAD24_ED8)."""
-    plain = lambda s: re.sub(r'^(PLD|Z)_|[_/]', '', s.rsplit('/', 1)[-1])
+    plain = lambda s: re.sub(r'^(PLD|Z)_|[_/]', '', s.rsplit('/', 1)[-1]).replace('EAD', 'A')   # EAD_22 is address line 22, shared with data on Zorro III
     for bid, ref in DEFS[key]['places'].items():
         d = data(bid); on, refused = chips.roles(d, DEFS, MATCH, d['power']); assert on.get(ref) == key, (bid, refused.get(ref))
         nets = pads_of(d, ref); named = {n: v[0] for n, v in DEFS[key]['pins'].items() if v[0] and v[1] != 'supply' and n in nets and not re.match(r'(.*/)?(N\$|Net-|FB\d)', nets[n])}

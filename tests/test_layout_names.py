@@ -200,6 +200,12 @@ def test_a_label_between_two_parts_names_neither():
     far = [['A', '', 0, [pad(1, 0, 0, 5)], []], ['B', '', 0, [pad(1, 700, 0, 6)], []]]
     assert ln.tie(('GND', 160, 0, 2, (160, -80, 650, 0)), far) is None
 
+def test_beside_the_designers_names_a_label_only_fills_what_they_leave():
+    parts = [['U1', '', 0, [pad('1', 0, 0, 0), pad('2', 100, 0, 1), pad('3', 200, 0, 2), pad('4', 300, 0, 3)], []]]
+    board = dict(nets=['_AS', 'Net-(U1-Pad2)', 'U1_3', 'Net-(U1-Pad4)'], parts=parts)
+    got, why = ln.beside(board, {0: ('AS', 's'), 1: ('CLK', 's'), 2: ('XT', 's'), 3: ('_AS', 's')}, {})
+    assert got == {1: ('CLK', 's'), 2: ('XT', 's')} and list(why) == [3]
+
 @pytest.mark.skipif(SKIP, reason='needs build/boards.json and the ReAmiga sources')
 def test_the_12_volt_rails_again_from_the_raw_pads():
     """Each new rail name held against the board's own pads, without the tool: the 1488's negative supply comes from -12V
@@ -208,7 +214,7 @@ def test_the_12_volt_rails_again_from_the_raw_pads():
     with open(os.path.join(ROOT, 'build', 'boards.json'), encoding='utf8') as f: B = {b['id']: b for b in json.load(f)}
     seen = 0
     for bid in sorted(b for b in B if b.startswith('rea3000')):
-        b = B[bid]; name = {n: v[0] for n, v in net_names.load(ROOT, bid, b['nets'], b['parts']).items()}
+        b = B[bid]; name = dict(enumerate(b['nets'])) | {n: v[0] for n, v in net_names.load(ROOT, bid, b['nets'], b['parts']).items()}
         u = next(p for p in b['parts'] if p[1] == '1488'); at = {a[0]: a for a in u[3]}   # here the file order is the pin order: pin 7 is on ground
         assert name[at['7'][8]] == 'GND', bid
         for pin, rail in (('14', '+12V'), ('1', '-12V')):
@@ -218,5 +224,5 @@ def test_the_12_volt_rails_again_from_the_raw_pads():
         for p in b['parts']:
             if p[0].startswith('LF1') and p[3][0][8] != p[3][1][8]:
                 a, c = sorted((name[x[8]] for x in p[3]), key=len); assert c == a + ' IN', f'{bid} {p[0]}'
-    assert seen == 10
+    assert seen == 12
     assert not [v for v in net_names.load(ROOT, 'recd32', B['recd32']['nets']).values() if v[0].endswith(' IN')]   # its filters have one pad each in the data

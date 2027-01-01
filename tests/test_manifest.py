@@ -18,7 +18,7 @@ def write(root, folder, data):
     (d / 'board.yaml').write_text(yaml.safe_dump(data))
 
 def test_loads_the_boards_in_order():
-    assert [b['id'] for b in load_boards(ROOT)] == ['a4000', 'a500p', 'a2000', 'rea1200-r10', 'rea1200-r11', 'rea1200-r12', 'rea1200-r14', 'rea1200-r141', 'rea1200-r15', 'rea1200-r17', 'a1200-clone', 'rea3000', 'rea3000th', 'rea3000-r10', 'rea3000-r13', 'rea3000-r14', 'rea4000cr', 'recd32', 'a500-r8a', 'a600-r2a', 'a1200-r1d1', 'a1200-r2b', 'a4000-r2', 'a4000-rb-chris', 'a4000t-r4', 'cd32-r3', 'cd32-r41', 'a2386', 'a4092', 'rea4091-r4', 'rea4091-r3', 'rea4091-mini', 'a4770', 'a3000-daughterboard', 'blizzard-1260']
+    assert [b['id'] for b in load_boards(ROOT)] == ['a4000', 'a500p', 'a2000', 'rea1200-r10', 'rea1200-r11', 'rea1200-r12', 'rea1200-r14', 'rea1200-r141', 'rea1200-r15', 'rea1200-r17', 'a1200-clone', 'rea3000', 'rea3000th', 'rea3000-r10', 'rea3000-r13', 'rea3000-r14', 'rea3000-r14e', 'rea4000cr', 'rea4000cr-r14c', 'recd32', 'a500-r8a', 'a600-r2a', 'a1200-r1d1', 'a1200-r2b', 'a4000-r2', 'a4000-rb-chris', 'a4000t-r4', 'cd32-r3', 'cd32-r41', 'a2386', 'a4092', 'rea4091-r4', 'rea4091-r3', 'rea4091-mini', 'a4770', 'a3000-daughterboard', 'blizzard-1260']
 
 def test_boards_sorted_by_order(tmp_path):
     write(tmp_path, 'a', board(id='a', order=2))
@@ -157,6 +157,16 @@ def test_an_archive_cannot_write_outside_its_folder(tmp_path, monkeypatch):
 
 SPRINT = {'source': 'src', 'path': 'B/b.lay6', 'reader': 'sprint', 'board': 'Main',
           'gerbers': {'top': 'G/t.gtl', 'bottom': 'G/b.gbl', 'inner1': 'G/1.gl2', 'inner2': 'G/2.gl3'}}
+
+def test_a_rename_maps_signals_to_their_other_name(tmp_path):
+    def b(r):
+        d = board(layout=dict(source='src', path='b.lay6', reader='sprint', gerbers=dict(top='t.gbr', bottom='b.gbr')))
+        d['names'] = dict(source=d['sources'][0]['name'], path='k.kicad_pcb', rename=r); return d
+    write(tmp_path / 'ok', 'x', b({'/_INUSE1': '_WPROT'}))
+    assert load_boards(str(tmp_path / 'ok'))[0]['names']['rename'] == {'/_INUSE1': '_WPROT'}
+    for k, bad in enumerate(({}, ['a'], {'a': ''}, {'a': 3})):
+        write(tmp_path / str(k), 'x', b(bad))
+        with pytest.raises(ManifestError, match='rename'): load_boards(str(tmp_path / str(k)))
 
 def test_a_sprint_layout_names_its_gerbers(tmp_path):
     write(tmp_path, 'x', board(layout=SPRINT))

@@ -17,7 +17,7 @@ KICAD = board({'U1': ('74F32', CHIP), 'R455A0': ('1K', [('1', 9, 9, 'A'), ('2', 
 OURS = [(7, 0, 0), (7, 2, 0), (7, 4, 0), (7, 4, 3), (8, 12, 9), (8, 9, 9), (None, 20, 2)]
 
 def test_the_added_0_goes_and_a_real_0_stays():
-    assert [K.plain(r) for r in ('R455A0', 'U20', 'C100', 'P9A0', 'CN10', 'U13A')] == ['R455A', 'U20', 'C100', 'P9A', 'CN10', 'U13A']
+    assert [K.plain(r) for r in ('R455A0', 'U20', 'C100', 'P9A0', 'CN10', 'U13A', 'U102SMD0')] == ['R455A', 'U20', 'C100', 'P9A', 'CN10', 'U13A', 'U102SMD']
 
 def test_pads_are_named_by_place_wherever_the_two_files_put_their_corner():
     found, values, absent = K.match(KICAD, pads(*OURS, dx=31.4, dy=-7.25))
@@ -88,6 +88,8 @@ def test_the_schematic_words_find_the_parts():
 # ---- the real boards
 DATA = os.path.join(ROOT, 'web', 'public', 'data')
 NAMED = ['rea1200-r10', 'rea1200-r11', 'rea1200-r12', 'rea1200-r14', 'rea1200-r141', 'rea1200-r15', 'rea1200-r17', 'a1200-clone']
+A3000S = ['rea3000', 'rea3000th', 'rea3000-r10', 'rea3000-r13', 'rea3000-r14', 'rea3000-r14e']
+A4000S = ['rea4000cr', 'rea4000cr-r14c']
 need = pytest.mark.skipif(not os.path.exists(os.path.join(DATA, 'rea1200-r17.json')), reason='needs tools/export_data.py')
 def data(i):
     import json
@@ -118,3 +120,50 @@ def test_what_the_notes_say_about_older_boards_is_in_their_copper():
     d = data('a1200-clone'); assert net(d, 'XC3', '14').startswith('Net-(XC3')
     d = data('rea1200-r14'); assert net(d, 'U10', '14') == 'VCC' and net(d, 'U1', '16') == 'GND' and net(d, 'U5', '32') == net(d, 'U2', '25') == '_RAMEN'
     assert net(data('rea1200-r141'), 'U1', '16') == '_AVEC'
+
+def alone(d, ref, pin):   # no other pad of any part on its net
+    n = net(d, ref, pin); return sum(d['nets'][a[8]] == n for p in d['parts'] for a in p[3] if a[8] >= 0) == 1
+
+@need
+@pytest.mark.parametrize('bid', A3000S + A4000S)
+def test_the_3000s_and_4000crs_have_their_designers_names(bid):
+    d = data(bid); refs = [p[0] for p in d['parts']]
+    assert len(set(refs)) == len(refs) and not {'pin_names', 'copper_only', 'plane_nets'} & set(d)
+    for p in d['parts']: assert len({a[0][:1] == '?' for a in p[3]}) == 1, p[0]
+    whole = not [p[0] for p in d['parts'] if p[3][0][0].startswith('?')]; assert whole == (bid in ('rea3000-r14e', 'rea4000cr-r14c'))
+    assert {'GND', '+5V', '+12V', '-12V'} <= {d['nets'][i] for i in d['power']}
+
+@need
+def test_the_new_3000_has_exactly_the_gaps_its_author_lists():
+    d = data('rea3000-r14e'); gnd = [('CN351', '15'), ('C415', '1'), *(('CN802', str(i)) for i in range(37, 50, 2))]
+    for p in gnd + [('CN451', '37')]: assert alone(d, *p), p
+    assert {net(d, *p) for p in (('CN451', '74'), ('CN451', '76'), ('C411', '1'), ('C412', '1'))} == {net(d, 'CN451', '74')} != {net(d, 'U400', '34')}
+    assert net(d, 'U400', '34') == 'AUDIO' and net(d, 'RP701', '1') == '+5V' and net(d, 'U350', '5') == '_WPROT'
+
+@need
+def test_what_the_notes_say_about_the_older_3000s_is_in_their_copper():
+    for b in ('rea3000-r14', 'rea3000-r13', 'rea3000-r10', 'rea3000th', 'rea3000'):
+        d = data(b)
+        for p in (('CN351', '15'), ('CN451', '37'), *(('CN802', str(i)) for i in range(37, 50, 2))): assert alone(d, *p), (b, p)
+        assert alone(d, 'RP701', '1') == (b in ('rea3000-r14', 'rea3000-r13'))
+        if b in ('rea3000', 'rea3000th'): assert net(d, 'CN451', '74') == net(d, 'U400', '34')   # one signal there: the later boards have the gap
+        else: assert alone(d, 'C415', '1') and net(d, 'CN451', '74') == net(d, 'C411', '1') != net(d, 'U400', '34') == 'AUDIO'
+        if b != 'rea3000': assert net(d, 'CN421', '5') == 'GND' != net(d, 'CN421', '3')
+    assert net(data('rea3000-r14e'), 'CN421', '3') == 'GND'
+
+@need
+def test_the_4000crs_gaps_and_differences_are_as_their_notes_say():
+    new, old = data('rea4000cr-r14c'), data('rea4000cr')
+    assert alone(new, 'CN600', '85') and alone(new, 'J351', '1') and alone(old, 'J351', '1') and net(old, 'CN600', '85') == 'GND'
+    five = [('CN651', str(i)) for i in (14, 15, 18, 19, 22, 23, 26, 27, 174, 175, 178, 179, 182, 183, 186, 187)] + [('R1', '1'), ('C458B', '2'), ('R547', '1'), ('R548', '1')]
+    for p in five: assert net(new, *p) == '+5V' != net(old, *p), p
+    for a, b in ((('U700', '59'), ('CN600', '40')), (('U700', '76'), ('CN600', '42')), (('U700', '69'), ('CN600', '44'))):
+        assert net(new, *a) == net(new, *b) and net(old, *a) != net(old, *b)
+    assert (net(new, 'C200', '2'), net(old, 'C200', '1')) == ('GND', 'GND')
+
+@need
+def test_the_4000crs_diodes_drawn_as_copper_are_parts():
+    for b, n in (('rea4000cr', 19), ('rea4000cr-r14c', 20)):
+        d = {p[0]: p for p in data(b)['parts']}
+        got = [r for r in ('D175', 'D176', 'D195', 'D305', 'D306', 'D307', 'D350', 'D360', 'D361', 'D362', 'D363', 'D500', 'D501', 'D502', 'D503', 'D504', 'D505', 'D815', 'D816', 'D817') if r in d]
+        assert len(got) == n and all(len(d[r][3]) == 2 for r in got)

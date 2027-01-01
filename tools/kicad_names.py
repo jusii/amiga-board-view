@@ -14,8 +14,9 @@ NEAR = 0.03   # mm: the same pad in both files
 class NamesError(Exception): pass
 
 def plain(ref):
-    """KiCad takes no reference ending in a letter, so the designer added a 0 that means nothing: R455A0 is R455A."""
-    return re.sub(r'(?<=\d[A-Z])0$', '', ref)
+    """KiCad takes no reference ending in a letter, so the designer added a 0 that means nothing: R455A0 is
+    R455A, U102SMD0 is U102SMD."""
+    return re.sub(r'(?<=\d)([A-Z]+)0$', r'\1', ref)
 
 def match(kicad, pads):
     """kicad: a converted KiCad board. pads: [(x, y, layer, component id or None, (w, h))] in mm, y down, in file order.

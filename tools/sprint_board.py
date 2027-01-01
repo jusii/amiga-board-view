@@ -9,7 +9,7 @@ copper that is missing from the Gerbers means no connection is shown, never that
 The .lay6 has no pin numbers, so a part's pads are numbered in the order the file lists them ("file-order"), unless
 the designer's KiCad version of the board names its parts, pins and signals (`names`, see kicad_names.py).
 """
-import collections, math, os, sys, types
+import collections, dataclasses, math, os, sys, types
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gerber, kicad_names, sprint
 from heights import estimate
@@ -42,6 +42,43 @@ def _pad(o):
     else:
         w, h, rnd = o.outer, o.inner if o.inner > 0 else o.outer, False
     return sprint.mm(cx), sprint.mm(cy), sprint.mm(w), sprint.mm(h), ang, rnd
+
+def _strip(points):
+    """The largest upright rectangle inside a shape with upright sides that reaches right across its longer way (the bar
+    of a notched pad, never a leg), (x0, y0, x1, y1), or None for any other shape."""
+    def lines(vs):
+        out = []
+        for v in sorted(vs):
+            if not out or v - out[-1] > 100: out.append(v)   # 0.01 mm
+        return out
+    xs, ys = lines(p[0] for p in points), lines(p[1] for p in points)
+    if any(min(abs(a[0] - b[0]), abs(a[1] - b[1])) > 100 for a, b in zip(points, points[1:] + points[:1])): return None
+    def inside(x, y):
+        return sum((a[1] > y) != (b[1] > y) and x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) for a, b in zip(points, points[1:] + points[:1])) % 2 == 1
+    best = None
+    for i, x0 in enumerate(xs):
+        for k in range(i + 1, len(xs)):
+            for j, y0 in enumerate(ys):
+                for m in range(j + 1, len(ys)):
+                    if (k - i < len(xs) - 1) if xs[-1] - xs[0] >= ys[-1] - ys[0] else (m - j < len(ys) - 1): continue
+                    if all(inside((xs[u] + xs[u + 1]) / 2, (ys[v] + ys[v + 1]) / 2) for u in range(i, k) for v in range(j, m)):
+                        a = (xs[k] - x0) * (ys[m] - y0)
+                        if best is None or a > best[0]: best = (a, (x0, y0, xs[k], ys[m]))
+    return best and best[1]
+
+def drawn_pads(objs):
+    """Pads for parts the file draws as copper shapes only (the diodes of the ReAmiga 4000CR): one per shape, the bar
+    right across it, where KiCad has the pad too. The shape itself is drawn from the Gerber like all other copper."""
+    refs = {o.component_id for o in objs if o.type == sprint.TEXT and o.shape == 1 and o.component_id}
+    has = {o.component_id for o in objs if o.type in (sprint.SMD_PAD, sprint.THT_PAD)}; out = []
+    for o in objs:
+        if o.type != sprint.POLY or o.layer not in (sprint.C1, sprint.C2) or o.component_id not in refs - has: continue
+        r = _strip(list(o.points))
+        if not r: raise BoardError(f'a part drawn as copper has a shape whose pad is not plain, at ({sprint.mm(o.points[0][0]):.2f}, {sprint.mm(o.points[0][1]):.2f})')
+        x0, y0, x1, y1 = r
+        out.append(dataclasses.replace(o, type=sprint.SMD_PAD, x=(x0 + x1) / 2, y=(y0 + y1) / 2, outer=x1 - x0, inner=y1 - y0,
+                                       points=[(x0, y0), (x1, y0), (x1, y1), (x0, y1)]))
+    return out
 
 def _align(pads, flashes):
     """The (dx, dy) in mm to add to .lay6 positions to land on the Gerber's flashes, found by vote and then checked."""
@@ -88,6 +125,7 @@ def convert(lay6_path, gerbers, meta, board=None, px=0.025, names=None, later=No
     refs = {o.component_id: o for o in objs if o.type == sprint.TEXT and o.shape == 1 and o.component_id}
     vals = {o.component_id: o.text for o in objs if o.type == sprint.TEXT and o.shape == 2 and o.component_id}
     for cid, r in references(objs).items(): refs[cid].text = r
+    objs = objs + drawn_pads(objs)
     # A through-hole pad whose ring is no wider than its hole has no copper: a bare (mounting) hole, left out.
     pads = [o for o in objs if o.type == sprint.SMD_PAD or (o.type == sprint.THT_PAD and o.outer > o.inner)]
     cid = lambda o: o.component_id if o.component_id in refs else None
