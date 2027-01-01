@@ -32,7 +32,7 @@ def test_a_zip_with_a_new_pin_is_fetched_again_and_kept_if_that_fails(root, monk
 
 def test_a_repository_moves_to_a_new_pin_but_never_over_local_edits(root):
     up = root / 'up'; up.mkdir()
-    def g(*a): return subprocess.run(['git', '-C', str(up), '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', *a], check=True, capture_output=True, text=True).stdout.strip()
+    def g(*a): return subprocess.run(['git', '-C', str(up), '-c', 'user.name=t', '-c', 'user.email=t@users.noreply.github.com', *a], check=True, capture_output=True, text=True).stdout.strip()
     g('init', '-q'); g('config', 'uploadpack.allowAnySHA1InWant', 'true'); pins = []
     for t in ('one', 'two'): (up / 'a.txt').write_text(t); g('add', '.'); g('commit', '-qm', t); pins.append(g('rev-parse', 'HEAD'))
     at = lambda i: {'name': 'g', 'url': str(up), 'commit': pins[i]}
